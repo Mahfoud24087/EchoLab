@@ -222,7 +222,7 @@ export function StudyStudio() {
           .join('. ')
         if (termsText) void speak(termsText, lang, { rate: speechRate })
       }
-      if (detail.cmd === 'spoken-text' && launcherOpen && typeof detail.payload === 'string') {
+      if ((detail.cmd === 'spoken-text' || detail.cmd === 'spoken-text-launcher-only') && launcherOpen && typeof detail.payload === 'string') {
         setInputText(detail.payload)
       }
     }

@@ -305,8 +305,14 @@ export function VoiceCommander() {
         return
       }
 
-      // 7. Forward free speech to launcher textarea or Ask AI
-      emitAppCommand('spoken-text', raw)
+      // 7. Only forward to Ask AI if explicitly prefixed, or to launcher textarea if on launcher
+      emitAppCommand('spoken-text-launcher-only', raw)
+      announce(
+        lang === 'ar'
+          ? `سمعت "${raw}". قل أمراً مثل: افتح الاختبار، بودكاست، أو اسأل المعلم...`
+          : `Heard "${raw}". Say a command like Open Quiz, Podcast, or Ask AI...`,
+        { speak: false },
+      )
     },
     [
       setMode,
