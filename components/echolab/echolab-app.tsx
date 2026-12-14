@@ -90,7 +90,7 @@ function Workspace() {
                       <CheckCircle2 className="size-3" aria-hidden="true" />
                       {lang === 'ar' ? 'محسوب رياضياً بدقة · يعمل دون إنترنت' : 'Computed mathematically · Offline exact'}
                     </span>
-                    <span className="hidden items-center gap-1 text-[11px] font-normal text-muted-foreground sm:inline-flex">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-normal text-muted-foreground">
                       <Headphones className="size-3 text-primary" aria-hidden="true" />
                       {lang === 'ar' ? 'سماعات الرأس مفضّلة للصوت المكاني' : 'Headphones recommended for stereo pan'}
                     </span>
