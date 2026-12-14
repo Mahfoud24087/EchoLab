@@ -33,7 +33,7 @@ Rules:
 - Arabic must be clear, natural Modern Standard Arabic (العربية الفصحى الميسرة).
 - "simpleSummary": 2–4 plain, crystal-clear sentences easy for beginners or dyslexic readers.
 - "detailedSummary": 3–5 rigorous university-level sentences covering mechanisms, context, or significance.
-- "readingPassage": clean readable study text (or vivid sensory description if an image/painting/diagram).
+- "readingPassage": clean readable study text (or vivid sensory description if an image/painting/diagram). CRITICAL: Preserve ALL author/poet names, historical figures, dates, titles, and exact names from the source verbatim so follow-up questions can always identify them.
 - "keyTerms": 4 to 6 essential bilingual terms with concise 1-sentence definitions.
 - "regions": For images, provide 4 to 8 spatial regions on a 0–100 grid (x=0 left, y=0 top) naming real anatomical parts, artworks, code blocks, chart landmarks, or text sections. For plain text, return 3–5 logical section markers or [].
 - "quiz": 6 varied multiple-choice questions (4 options each, correctIndex 0..3) directly testing understanding of different facts, cause-and-effect, and concepts in this material.`

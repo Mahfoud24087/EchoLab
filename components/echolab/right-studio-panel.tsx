@@ -217,20 +217,34 @@ export function RightStudioPanel() {
     rec.interimResults = false
     rec.onresult = (e) => {
       const raw = e.results[0][0].transcript.trim()
-      const spoken = raw.toLowerCase()
+      const spoken = raw
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[.,!?،؛:"'()[\]{}]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
       setHeardText(raw)
       const patterns = [
-        ['a', 'ay', '1', 'one', 'first', 'أ', 'ا', 'ألف', 'الف', 'ايه', 'الأول', 'الاول', 'واحد'],
-        ['b', 'be', 'bee', '2', 'two', 'second', 'ب', 'باء', 'بي', 'الثاني', 'التاني', 'اثنين'],
-        ['c', 'see', '3', 'three', 'third', 'ج', 'جيم', 'سي', 'الثالث', 'التالت', 'ثلاثة'],
-        ['d', 'dee', '4', 'four', 'fourth', 'د', 'دال', 'دي', 'الرابع', 'أربعة'],
+        ['a', 'ay', '1', 'one', 'first', 'option a', 'answer a', 'ا', 'الف', 'ايه', 'اي', 'الاول', 'الاولي', 'واحد', '١'],
+        ['b', 'be', 'bee', '2', 'two', 'second', 'option b', 'answer b', 'ب', 'باء', 'بي', 'الثاني', 'الثانيه', 'التاني', 'اثنين', 'اتنين', '٢'],
+        ['c', 'see', 'sea', '3', 'three', 'third', 'option c', 'answer c', 'ج', 'جيم', 'سي', 'الثالث', 'الثالثه', 'التالت', 'ثلاثه', 'تلاته', '٣'],
+        ['d', 'dee', '4', 'four', 'fourth', 'option d', 'answer d', 'د', 'دال', 'دي', 'الرابع', 'الرابعه', 'اربعه', '٤'],
       ]
-      let idx = patterns.findIndex((words) => words.some((w) => spoken === w || spoken.split(/\s+/).includes(w)))
+      const words = spoken.split(' ')
+      let idx = patterns.findIndex((keys) =>
+        keys.some((k) => spoken === k || words.includes(k) || (k.length > 2 && spoken.includes(k))),
+      )
       if (idx < 0 && activeQ) {
-        const tokens = spoken.split(/\s+/).filter((tok) => tok.length >= 3)
+        const tokens = words.filter((tok) => tok.length >= 2)
         let best = 0
         activeQ.options.forEach((opt, oi) => {
-          const txt = `${opt.ar} ${opt.en}`.toLowerCase()
+          const txt = `${opt.ar} ${opt.en}`
+            .toLowerCase()
+            .replace(/[\u064B-\u065F\u0670]/g, '')
+            .replace(/[أإآ]/g, 'ا')
           const hits = tokens.filter((tok) => txt.includes(tok)).length
           if (hits > best) {
             best = hits
@@ -238,10 +252,25 @@ export function RightStudioPanel() {
           }
         })
       }
-      if (idx >= 0 && picked === null) void chooseQuizOption(idx)
+      if (idx >= 0) {
+        void chooseRef.current?.(idx)
+      } else {
+        announce(
+          lang === 'ar'
+            ? `سمعت "${raw}". قل أ أو ب أو ج أو د للاختيار.`
+            : `Heard "${raw}". Say A, B, C, or D to choose.`,
+          { speak: false },
+        )
+      }
     }
     rec.onend = () => setListeningQuiz(false)
-    rec.onerror = () => setListeningQuiz(false)
+    rec.onerror = (ev: unknown) => {
+      setListeningQuiz(false)
+      const err = (ev as { error?: string } | null)?.error
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        announce(t.micDenied)
+      }
+    }
     quizRecRef.current = rec
     setListeningQuiz(true)
     rec.start()
