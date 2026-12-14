@@ -1,17 +1,32 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Printer, X } from 'lucide-react'
+import { Download, Printer, Volume2, X } from 'lucide-react'
+import { getAudioEngine, valueToFrequency } from '@/lib/echolab/audio-engine'
 import { DEFAULT_TACTILE_OPTIONS, downloadSvg, tactileSvg, type TactileOptions } from '@/lib/echolab/tactile'
 import { Btn, Segmented } from './ui'
 import { useStore } from './store'
 import { useSnapshot } from './use-snapshot'
 
+interface TouchPoint {
+  id: string
+  u: number
+  v: number
+  label: string
+  pan: number
+  normY: number
+}
+
 export function TactileExportModal() {
-  const { t, mode, exportOpen, setExportOpen, announce } = useStore()
+  const { t, lang, mode, pentatonic, exportOpen, setExportOpen, unlockAudio, announce } = useStore()
   const snapshot = useSnapshot()
   const ref = useRef<HTMLDialogElement>(null)
+  const previewRef = useRef<HTMLDivElement>(null)
   const [opts, setOpts] = useState<TactileOptions>(DEFAULT_TACTILE_OPTIONS)
+  const [touchedLabel, setTouchedLabel] = useState<string | null>(null)
+  const [activeSpot, setActiveSpot] = useState<{ u: number; v: number } | null>(null)
+  const lastSoundRef = useRef(0)
+  const lastIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     const d = ref.current
@@ -22,6 +37,121 @@ export function TactileExportModal() {
 
   const svg = useMemo(() => (exportOpen ? tactileSvg(snapshot, opts) : ''), [exportOpen, snapshot, opts])
   const previewSrc = useMemo(() => (svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : ''), [svg])
+
+  // Map important points of the active figure onto normalized preview coordinates (0..1)
+  const hotspots = useMemo<TouchPoint[]>(() => {
+    if (snapshot.mode === 'equations' && snapshot.eq.sampled) {
+      const { xMin, xMax, sampled, landmarks } = snapshot.eq
+      const xSpan = Math.max(0.001, xMax - xMin)
+      const ySpan = Math.max(0.001, sampled.yMax - sampled.yMin)
+      return landmarks.map((lm, i) => {
+        const u = 0.12 + ((lm.x - xMin) / xSpan) * 0.76
+        const normY = (lm.y - sampled.yMin) / ySpan
+        const v = 0.82 - normY * 0.64
+        const kindLabel =
+          lm.kind === 'max'
+            ? lang === 'ar'
+              ? 'قمة'
+              : 'Peak'
+            : lm.kind === 'min'
+              ? lang === 'ar'
+                ? 'قاع'
+                : 'Valley'
+              : lm.kind === 'intersection'
+                ? lang === 'ar'
+                  ? 'تقاطع'
+                  : 'Intersection'
+                : lang === 'ar'
+                  ? 'جذر'
+                  : 'Zero'
+        return {
+          id: `lm-${i}`,
+          u,
+          v,
+          normY,
+          pan: (u - 0.5) * 1.8,
+          label: `${kindLabel} (x = ${lm.x.toFixed(2)}, y = ${lm.y.toFixed(2)})`,
+        }
+      })
+    }
+    if (snapshot.mode === 'charts' && snapshot.dataset.points.length > 0) {
+      const pts = snapshot.dataset.points
+      const ys = pts.map((p) => p.value)
+      const minY = Math.min(...ys)
+      const maxY = Math.max(...ys)
+      const span = Math.max(0.001, maxY - minY)
+      return pts.map((p, i) => {
+        const u = 0.12 + (i / Math.max(1, pts.length - 1)) * 0.76
+        const normY = (p.value - minY) / span
+        const v = 0.82 - normY * 0.64
+        return {
+          id: `pt-${i}`,
+          u,
+          v,
+          normY,
+          pan: (u - 0.5) * 1.8,
+          label: `${p.label}: ${p.value}${snapshot.dataset.unit ? ` ${snapshot.dataset.unit}` : ''}`,
+        }
+      })
+    }
+    if (snapshot.diagram.regions.length > 0) {
+      return snapshot.diagram.regions.map((r) => ({
+        id: r.id,
+        u: r.x / 100,
+        v: r.y / 100,
+        normY: 1 - r.y / 100,
+        pan: (r.x / 100 - 0.5) * 1.8,
+        label: `${r.name[lang]} — ${r.desc[lang]}`,
+      }))
+    }
+    return []
+  }, [snapshot, lang])
+
+  const handleTouch = (clientX: number, clientY: number, speakOut: boolean) => {
+    const el = previewRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    const u = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+    const v = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height))
+    const now = performance.now()
+
+    // Find closest landmark/important part
+    let nearest: TouchPoint | null = null
+    let minDist = 0.075
+    for (const pt of hotspots) {
+      const d = Math.hypot(pt.u - u, pt.v - v)
+      if (d < minDist) {
+        minDist = d
+        nearest = pt
+      }
+    }
+
+    if (nearest) {
+      setActiveSpot({ u: nearest.u, v: nearest.v })
+      setTouchedLabel(nearest.label)
+      if (lastIdRef.current !== nearest.id || speakOut) {
+        lastIdRef.current = nearest.id
+        lastSoundRef.current = now
+        void unlockAudio().then(() => {
+          const eng = getAudioEngine()
+          eng.pluck(valueToFrequency(nearest!.normY, pentatonic), nearest!.pan)
+        })
+        if (speakOut) announce(nearest.label)
+      }
+    } else {
+      lastIdRef.current = null
+      setActiveSpot({ u, v })
+      if (now - lastSoundRef.current > 95) {
+        lastSoundRef.current = now
+        const normY = 1 - v
+        const pan = (u - 0.5) * 1.8
+        void unlockAudio().then(() => {
+          getAudioEngine().pluck(valueToFrequency(normY, pentatonic), pan)
+        })
+      }
+    }
+  }
 
   const handlePrint = () => {
     if (!svg) return
@@ -52,12 +182,38 @@ export function TactileExportModal() {
           </Btn>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-border bg-white p-2">
+        <div
+          ref={previewRef}
+          onPointerMove={(e) => handleTouch(e.clientX, e.clientY, false)}
+          onPointerDown={(e) => handleTouch(e.clientX, e.clientY, true)}
+          onPointerLeave={() => {
+            setActiveSpot(null)
+            lastIdRef.current = null
+          }}
+          className="relative cursor-crosshair touch-none overflow-hidden rounded-xl border border-border bg-white p-2"
+        >
           {previewSrc && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewSrc} alt={t.tactilePreviewTitle} className="mx-auto max-h-[48dvh] w-auto object-contain" />
+            <img src={previewSrc} alt={t.tactilePreviewTitle} className="pointer-events-none mx-auto max-h-[46dvh] w-auto select-none object-contain" />
+          )}
+          {activeSpot && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-500 bg-amber-400/30 shadow-[0_0_16px_rgba(245,158,11,0.75)]"
+              style={{ left: `${activeSpot.u * 100}%`, top: `${activeSpot.v * 100}%` }}
+            />
           )}
         </div>
+
+        <p className="flex items-center gap-2 rounded-lg border border-primary/35 bg-primary/5 px-3 py-2 text-xs text-foreground">
+          <Volume2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span>
+            {touchedLabel ??
+              (lang === 'ar'
+                ? 'حرّك المؤشر أو المس النقاط المهمة في الرسم لسماعها صوتياً (اضغط للنطق الكامل).'
+                : 'Hover or touch points & curves on the tactile figure to hear them (click to speak details).')}
+          </span>
+        </p>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 px-3 py-2">
