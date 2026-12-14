@@ -193,9 +193,14 @@ export function EchoCastPlayer({ material }: { material: StudyMaterial }) {
       const detail = (e as CustomEvent<{ cmd?: string }>).detail
       if (detail?.cmd === 'echocast-play') void startEchoCast()
     }
+    const onStop = () => stopPlayback()
     window.addEventListener('echolab:cmd', onCmd)
-    return () => window.removeEventListener('echolab:cmd', onCmd)
-  }, [startEchoCast])
+    window.addEventListener('echolab:stop-echocast', onStop)
+    return () => {
+      window.removeEventListener('echolab:cmd', onCmd)
+      window.removeEventListener('echolab:stop-echocast', onStop)
+    }
+  }, [startEchoCast, stopPlayback])
 
   return (
     <section

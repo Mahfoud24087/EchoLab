@@ -106,6 +106,7 @@ export async function speak(
   { interrupt = true, rate = 1.05, preferNeural = true }: { interrupt?: boolean; rate?: number; preferNeural?: boolean } = {},
 ) {
   if (typeof window === 'undefined' || !text.trim()) return
+  window.dispatchEvent(new CustomEvent('echolab:stop-echocast'))
   const clean = text.replace(/\*{1,3}|#{1,6}\s?|`/g, '').trim().slice(0, 1200)
   if (!clean) return
   const clampedRate = Math.min(1.6, Math.max(0.6, rate))

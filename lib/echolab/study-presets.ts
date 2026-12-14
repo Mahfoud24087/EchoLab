@@ -139,6 +139,129 @@ export const STARRY_REGIONS: DiagramRegion[] = [
 
 export const STUDY_PRESETS: StudyMaterial[] = [
   {
+    id: 'blind-echolocation',
+    category: 'medicine',
+    title: { en: 'Seeing With Sound: Spatial Audio & Anatomy', ar: 'الرؤية بالصوت: الصوت المكاني والتشريح' },
+    subject: { en: 'Blind & Low-Vision Track', ar: 'مسار المكفوفين وضعاف البصر' },
+    simpleSummary: {
+      en: 'Blind and low-vision learners explore complex diagrams—like the human heart—using 3D stereo sound, spoken landmarks, and tactile SVG sheets instead of sight.',
+      ar: 'يستكشف الطلاب المكفوفون وضعاف البصر الرسوم المعقدة — مثل القلب البشري — عبر الصوت المكاني ثلاثي الأبعاد والوصف الناطق والملفات اللمسية بدلاً من البصر.',
+    },
+    detailedSummary: {
+      en: 'EchoLab maps horizontal position (X) to stereo panning from left to right ear and vertical elevation (Y) to musical pitch (220–880 Hz). Combined with Blindfold Mode (C) and embosser-ready Tactile SVG exports, any visual diagram becomes an interactive auditory map.',
+      ar: 'يحوّل EchoLab الموقع الأفقي (X) إلى توزيع ستيريو بين الأذن اليسرى واليمنى، والارتفاع (Y) إلى درجة نغمة موسيقية (220–880 هرتز). ومع وضع الإعصابة (C) وتصدير Tactile SVG، يتحول أي رسم بصري إلى خريطة صوتية ولمسية تفاعلية.',
+    },
+    readingPassage: {
+      en: 'Try tapping any heart chamber below or pressing Blindfold (C): blood enters the right atrium (left ear), travels to the lungs, and pumps from the left ventricle (right ear) through the aorta.',
+      ar: 'جرّب لمس أي حجرة في القلب أدناه أو تفعيل وضع الإعصابة (C): يدخل الدم إلى الأذين الأيمن (الأذن اليسرى)، ثم للرئتين، ويُضخ من البطين الأيسر (الأذن اليمنى) عبر الشريان الأبهر.',
+    },
+    keyTerms: [
+      { term: { en: 'Stereo Panning', ar: 'التوزيع الصوتي المكاني' }, definition: { en: 'Places sounds between left and right ears to convey horizontal spatial layout.', ar: 'يوزّع الصوت بين الأذن اليسرى واليمنى لتمثيل الاتجاه الأفقي في الفضاء.' } },
+      { term: { en: 'Tactile SVG', ar: 'ملف لمسي SVG' }, definition: { en: 'High-contrast printable outline designed for swell paper and Braille embossers.', ar: 'مخطط عالي التباين قابل للطباعة على ورق الانتفاخ وطابعات برايل.' } },
+      { term: { en: 'Blindfold Mode (C)', ar: 'وضع الإعصابة (C)' }, definition: { en: 'Hides visuals so learners and judges experience 100% sound-only navigation.', ar: 'يخفي الشاشة لتجربة التعلّم بالصوت ولوحة المفاتيح فقط.' } },
+    ],
+    visualKind: 'heart',
+    regions: HEART_REGIONS,
+    quiz: [
+      {
+        prompt: { en: 'How does EchoLab represent left-to-right position for blind learners?', ar: 'كيف يمثّل EchoLab الاتجاه من اليسار إلى اليمين للمكفوفين؟' },
+        options: [
+          { en: 'Stereo panning between left and right ears', ar: 'بالتوزيع الصوتي الستيريو بين الأذن اليسرى واليمنى' },
+          { en: 'Changing screen brightness only', ar: 'بتغيير سطوع الشاشة فقط' },
+          { en: 'Disabling keyboard shortcuts', ar: 'بتعطيل اختصارات لوحة المفاتيح' },
+          { en: 'Hiding all audio controls', ar: 'بإخفاء أدوات الصوت' },
+        ],
+        correctIndex: 0,
+        explanation: { en: 'Horizontal X coordinates map directly to left-to-right stereo panning.', ar: 'ترتبط الإحداثيات الأفقية مباشرة بالتوزيع الصوتي بين اليسار واليمين.' },
+      },
+      {
+        prompt: { en: 'Which chamber pumps oxygen-rich blood into the aorta?', ar: 'أي حجرة تضخ الدم المؤكسج إلى الشريان الأبهر؟' },
+        options: [
+          { en: 'Left Ventricle', ar: 'البطين الأيسر' },
+          { en: 'Right Atrium', ar: 'الأذين الأيمن' },
+          { en: 'Right Ventricle', ar: 'البطين الأيمن' },
+          { en: 'Pulmonary Artery', ar: 'الشريان الرئوي' },
+        ],
+        correctIndex: 0,
+        explanation: { en: 'The thick-walled left ventricle drives systemic circulation through the aorta.', ar: 'البطين الأيسر ذو الجدار السميك يضخ الدم إلى الجسم عبر الشريان الأبهر.' },
+      },
+    ],
+  },
+  {
+    id: 'dyslexia-reading',
+    category: 'languages',
+    title: { en: 'Calm Reading: Dyslexia & Focus Lab', ar: 'القراءة الهادئة: مختبر عُسر القراءة والتركيز' },
+    subject: { en: 'Dyslexia & Reading Track', ar: 'مسار عُسر القراءة وصعوبات التعلّم' },
+    simpleSummary: {
+      en: 'Dense textbooks often cause visual crowding for dyslexic students. EchoLab widens letter and line spacing, adds a horizontal Reading Ruler, and pairs every lesson with natural voice.',
+      ar: 'تسبب النصوص المزدحمة إجهاداً بصرياً لطلاب عُسر القراءة. يوسّع EchoLab تباعد الحروف والسطور، ويضيف مسطرة القراءة الأفقية، ويقرأ الدرس بصوت طبيعي.',
+    },
+    detailedSummary: {
+      en: 'Research-backed WCAG 2.2 AAA reading accommodations—including increased line height, Easy Read simplification, and line-by-line Reading Ruler isolation—reduce cognitive load while EchoCast spatial dialogue reinforces comprehension through dual-channel audio.',
+      ar: 'تقلل تهيئات القراءة المتوافقة مع WCAG 2.2 AAA — مثل زيادة ارتفاع السطر والتلخيص المبسّط ومسطرة القراءة — من الحمل المعرفي، بينما يعزز بودكاست EchoCast الفهم عبر الصوت المزدوج.',
+    },
+    readingPassage: {
+      en: 'Open Accessibility Settings to toggle Dyslexia-friendly spacing and the Reading Ruler, or press Play Spatial Podcast above to hear Host and Expert discuss this lesson.',
+      ar: 'افتح إعدادات الوصول لتفعيل تباعد عُسر القراءة ومسطرة القراءة، أو اضغط على بودكاست EchoCast للاستماع لحوار صوتي مبسّط يشرح الفكرة.',
+    },
+    keyTerms: [
+      { term: { en: 'Reading Ruler', ar: 'مسطرة القراءة' }, definition: { en: 'A horizontal focus band that dims surrounding lines so eyes never skip a line.', ar: 'شريط تركيز أفقي يعتّم السطور المحيطة لمنع تشتت العين أثناء القراءة.' } },
+      { term: { en: 'Easy Read Mode', ar: 'الشرح المبسّط' }, definition: { en: 'Breaks complex academic paragraphs into short, plain sentences.', ar: 'يحوّل الفقرات الأكاديمية المعقدة إلى جمل قصيرة وواضحة.' } },
+    ],
+    visualKind: 'language',
+    regions: [],
+    quiz: [
+      {
+        prompt: { en: 'How does the Reading Ruler help students with dyslexia?', ar: 'كيف تساعد مسطرة القراءة طلاب عُسر القراءة؟' },
+        options: [
+          { en: 'Highlights one reading band and dims surrounding lines to prevent line-skipping', ar: 'تُبرز سطراً واحداً وتعتّم المحيط لمنع القفز بين السطور' },
+          { en: 'Deletes half of the words from the page', ar: 'تحذف نصف كلمات الصفحة' },
+          { en: 'Flashes bright neon colors rapidly', ar: 'تومض بألوان ساطعة بسرعة' },
+          { en: 'Locks the page so it cannot scroll', ar: 'تقفل الصفحة وتمنع التمرير' },
+        ],
+        correctIndex: 0,
+        explanation: { en: 'A horizontal focus band reduces visual crowding and keeps tracking steady.', ar: 'شريط التركيز الأفقي يقلل التزاحم البصري ويحافظ على تتبّع السطر.' },
+      },
+    ],
+  },
+  {
+    id: 'motor-voice-control',
+    category: 'cs',
+    title: { en: 'Zero-Touch Learning: Voice & Switch Access', ar: 'التعلّم بلا لمس: التحكم الصوتي والمسح التلقائي' },
+    subject: { en: 'Motor-Impaired & Multilingual Track', ar: 'مسار الإعاقة الحركية واللغات' },
+    simpleSummary: {
+      en: 'Students with motor disabilities can control EchoLab completely without a mouse—using Voice Commander (V) or single-key Switch-Access Auto-Scan (Space) in Arabic and English.',
+      ar: 'يستطيع الطلاب ذوو الإعاقة الحركية التحكم في EchoLab بالكامل دون فأرة — عبر الأوامر الصوتية (V) أو المسح التلقائي بمفتاح واحد (Space) بالعربية والإنجليزية.',
+    },
+    detailedSummary: {
+      en: 'EchoLab combines continuous bilingual speech recognition (Voice Commander) with sequential Switch-Access scanning so learners with limited mobility can navigate tabs, scroll, ask the AI tutor, trigger EchoCast, and answer quizzes hands-free.',
+      ar: 'يجمع EchoLab بين التعرّف الصوتي المستمر ثنائي اللغة والمسح التلقائي المتسلسل لتمكين ذوي الإعاقة الحركية من التنقّل والتمرير وسؤال المعلّم الذكي وتشغيل البودكاست وحل الاختبارات دون لمس.',
+    },
+    readingPassage: {
+      en: 'Try turning on Voice Nav (V) and saying "Open Quiz", "Scroll down", or "Podcast"—or enable Switch-Access Auto-Scan in Accessibility Settings and press Space to select any highlighted button.',
+      ar: 'جرّب تفعيل التحكم بالصوت (V) وقل: «افتح الاختبار» أو «انزل للأسفل» أو «بودكاست» — أو فعّل المسح التلقائي من إعدادات الوصول واضغط Space للاختيار.',
+    },
+    keyTerms: [
+      { term: { en: 'Voice Commander (V)', ar: 'التحكم الصوتي (V)' }, definition: { en: 'Hands-free Arabic and English voice navigation across the entire studio.', ar: 'تنقّل صوتي كامل باللغتين العربية والإنجليزية دون استخدام اليدين.' } },
+      { term: { en: 'Switch-Access Auto-Scan', ar: 'المسح التلقائي بمفتاح واحد' }, definition: { en: 'Sequentially highlights controls so a single Spacebar press activates them.', ar: 'يمرّ التركيز تلقائياً على الأزرار لتختارها بضغطة مسافة واحدة.' } },
+    ],
+    visualKind: 'text',
+    regions: [],
+    quiz: [
+      {
+        prompt: { en: 'Which two features allow motor-impaired students to use EchoLab without a mouse?', ar: 'ما الميزتان اللتان تتيحان لذي الإعاقة الحركية استخدام EchoLab دون فأرة؟' },
+        options: [
+          { en: 'Voice Commander (V) and Switch-Access Auto-Scan', ar: 'التحكم الصوتي (V) والمسح التلقائي بمفتاح واحد' },
+          { en: 'Drag-and-drop only', ar: 'السحب والإفلات فقط' },
+          { en: 'Double-clicking tiny icons', ar: 'النقر المزدوج على أيقونات صغيرة' },
+          { en: 'Disabling keyboard input', ar: 'تعطيل لوحة المفاتيح' },
+        ],
+        correctIndex: 0,
+        explanation: { en: 'Both Voice Commander and single-key Switch-Access Auto-Scan provide full hands-free control.', ar: 'يوفر كل من التحكم الصوتي والمسح التلقائي تحكماً كاملاً دون لمس.' },
+      },
+    ],
+  },
+  {
     id: 'medicine-heart',
     category: 'medicine',
     title: { en: 'Human Heart & Circulation', ar: 'القلب والدورة الدموية' },

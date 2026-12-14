@@ -568,7 +568,7 @@ export function StudyStudio() {
 
   // ==================== 1. CALM WELCOME LAUNCHER ====================
   if (launcherOpen) {
-    const starterIds = ['medicine-heart', 'arts-starry', 'lang-reading']
+    const starterIds = ['blind-echolocation', 'dyslexia-reading', 'motor-voice-control']
     const starters = materials.filter((m) => starterIds.includes(m.id) || m.id.startsWith('ai-')).slice(0, 6)
 
     return (
