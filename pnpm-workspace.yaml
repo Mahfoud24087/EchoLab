@@ -1,5 +1,9 @@
 pmOnFail: ignore
 
+onlyBuiltDependencies:
+  - msedge-tts
+  - tesseract.js
+
 minimumReleaseAgeExclude:
   - '@next/*'
   - next
