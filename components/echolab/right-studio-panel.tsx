@@ -58,6 +58,7 @@ export function RightStudioPanel() {
   const [score, setScore] = useState(0)
   const [completed, setCompleted] = useState(false)
   const [generatingQuiz, setGeneratingQuiz] = useState(false)
+  const [quizError, setQuizError] = useState<string | null>(null)
   const [listeningQuiz, setListeningQuiz] = useState(false)
   const [heardText, setHeardText] = useState<string | null>(null)
   const quizRecRef = useRef<Rec | null>(null)
@@ -275,6 +276,7 @@ export function RightStudioPanel() {
   const generateNewQuiz = async () => {
     if (generatingQuiz) return
     setGeneratingQuiz(true)
+    setQuizError(null)
     try {
       const res = await fetch('/api/quiz-more', {
         method: 'POST',
@@ -295,8 +297,17 @@ export function RightStudioPanel() {
           setScore(0)
           setCompleted(false)
           setHeardText(null)
+          announce(lang === 'ar' ? 'تم توليد أسئلة جديدة.' : 'New quiz questions generated.', { speak: false })
+          return
         }
       }
+      setQuizError(
+        lang === 'ar' ? 'تعذّر توليد أسئلة جديدة الآن. حاول مرة أخرى.' : 'Could not generate new questions right now. Please try again.',
+      )
+    } catch {
+      setQuizError(
+        lang === 'ar' ? 'تعذّر الاتصال لتوليد أسئلة جديدة.' : 'Network error while generating new questions.',
+      )
     } finally {
       setGeneratingQuiz(false)
     }
@@ -513,6 +524,7 @@ export function RightStudioPanel() {
                 </Btn>
               </div>
               {heardText && <p className="text-[11px] text-muted-foreground">{lang === 'ar' ? `سمعتُ: "${heardText}"` : `Heard: "${heardText}"`}</p>}
+              {quizError && <p role="alert" className="text-xs text-destructive">{quizError}</p>}
             </>
           )}
         </div>
