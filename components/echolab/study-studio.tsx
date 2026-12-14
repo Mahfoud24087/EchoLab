@@ -210,13 +210,14 @@ export function StudyStudio() {
       }
       if (detail.cmd === 'set-level' && (detail.payload === 'simple' || detail.payload === 'detailed')) {
         setLevel(detail.payload)
+        document.getElementById('lesson-header-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
         const text =
           detail.payload === 'simple' ? materialRef.current.simpleSummary[lang] : materialRef.current.detailedSummary[lang]
         void speak(`${materialRef.current.title[lang]}. ${text}`, lang, { rate: speechRate })
       }
       if (detail.cmd === 'go-key-terms') {
         const el = document.getElementById('key-terms-section')
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
         const termsText = materialRef.current.keyTerms
           .map((kt) => `${kt.term[lang]}: ${kt.definition[lang]}`)
           .join('. ')
@@ -770,7 +771,7 @@ export function StudyStudio() {
         )}
       </div>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 md:p-6">
+      <section id="lesson-header-section" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex flex-col gap-1">
             <span className="inline-flex w-fit items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-primary">

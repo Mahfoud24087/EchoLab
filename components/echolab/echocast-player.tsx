@@ -191,7 +191,10 @@ export function EchoCastPlayer({ material }: { material: StudyMaterial }) {
   useEffect(() => {
     const onCmd = (e: Event) => {
       const detail = (e as CustomEvent<{ cmd?: string }>).detail
-      if (detail?.cmd === 'echocast-play') void startEchoCast()
+      if (detail?.cmd === 'echocast-play') {
+        document.getElementById('echocast-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        void startEchoCast()
+      }
     }
     const onStop = () => stopPlayback()
     window.addEventListener('echolab:cmd', onCmd)
@@ -204,6 +207,7 @@ export function EchoCastPlayer({ material }: { material: StudyMaterial }) {
 
   return (
     <section
+      id="echocast-section"
       aria-label="EchoCast Spatial Podcast"
       className="flex flex-col gap-3 rounded-2xl border border-primary/35 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-4"
     >

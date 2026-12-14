@@ -88,31 +88,46 @@ export function RightStudioPanel() {
     const onCmd = (e: Event) => {
       const d = (e as CustomEvent<{ cmd: string; payload?: unknown }>).detail
       if (!d) return
-      if (d.cmd === 'open-tab' && (d.payload === 'ask' || d.payload === 'quiz')) setTab(d.payload)
+      const scrollPanel = () =>
+        document.getElementById('right-studio-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+      if (d.cmd === 'open-tab' && (d.payload === 'ask' || d.payload === 'quiz')) {
+        setTab(d.payload)
+        scrollPanel()
+      }
       if (d.cmd === 'quiz-answer' && typeof d.payload === 'number') {
         setTab('quiz')
+        scrollPanel()
         void chooseRef.current?.(d.payload)
       }
-      if (d.cmd === 'quiz-next') nextRef.current?.()
+      if (d.cmd === 'quiz-next') {
+        scrollPanel()
+        nextRef.current?.()
+      }
       if (d.cmd === 'quiz-regenerate') {
         setTab('quiz')
+        scrollPanel()
         void regenRef.current?.()
       }
       if (d.cmd === 'quiz-restart') {
         setTab('quiz')
+        scrollPanel()
         restartQuizRef.current?.()
       }
       if (d.cmd === 'quiz-read') {
         setTab('quiz')
+        scrollPanel()
         readQuizRef.current?.()
       }
       if (d.cmd === 'quiz-start-or-read') {
         setTab('quiz')
+        scrollPanel()
         if (quizCountRef.current === 0) void regenRef.current?.()
         else readQuizRef.current?.()
       }
       if (d.cmd === 'quiz-voice-answer') {
         setTab('quiz')
+        scrollPanel()
         setTimeout(() => voiceQuizRef.current?.(), 80)
       }
       if (d.cmd === 'quiz-stop') {
@@ -121,6 +136,7 @@ export function RightStudioPanel() {
       }
       if (d.cmd === 'spoken-text' && typeof d.payload === 'string') {
         setTab('ask')
+        scrollPanel()
         void askRef.current?.(d.payload)
       }
     }
@@ -349,7 +365,7 @@ export function RightStudioPanel() {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4">
+    <section id="right-studio-panel" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4">
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
         <button
           type="button"
