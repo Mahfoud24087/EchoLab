@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BarChart3, Eye, EyeOff, FunctionSquare } from 'lucide-react'
+import { BarChart3, Download, Eye, EyeOff, FunctionSquare } from 'lucide-react'
 import { AccessibilityModal } from './accessibility-modal'
 import { BlindfoldCurtain } from './blindfold-curtain'
 import { ChartControls } from './chart-controls'
@@ -21,7 +21,7 @@ import { TransportBar } from './transport-bar'
 import { Btn, Segmented } from './ui'
 
 function Workspace() {
-  const { mode, launcherOpen, labSubMode, setLabSubMode, curtain, toggleCurtain, t, liveMessage } = useStore()
+  const { mode, launcherOpen, labSubMode, setLabSubMode, curtain, toggleCurtain, setExportOpen, t, liveMessage } = useStore()
   const [entered, setEntered] = useState(false)
 
   useEffect(() => {
@@ -83,6 +83,10 @@ function Workspace() {
                   <Btn size="sm" variant={curtain ? 'primary' : 'outline'} aria-pressed={curtain} onClick={toggleCurtain}>
                     {curtain ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                     {t.curtain}
+                  </Btn>
+                  <Btn size="sm" variant="outline" onClick={() => setExportOpen(true)}>
+                    <Download aria-hidden="true" />
+                    {t.exportTactile}
                   </Btn>
                 </div>
               </div>

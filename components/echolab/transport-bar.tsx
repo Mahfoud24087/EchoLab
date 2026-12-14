@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { getAudioEngine } from '@/lib/echolab/audio-engine'
 import { cn } from '@/lib/utils'
 import { Btn, Segmented } from './ui'
@@ -55,11 +55,11 @@ function LiveAudioMeter() {
 }
 
 export function TransportBar() {
-  const { t, playing, stageApi, unlockAudio, speed, setSpeed, pentatonic, setPentatonic, speechMuted, setSpeechMuted, setExportOpen } = useStore()
+  const { t, playing, stageApi, unlockAudio, speed, setSpeed, pentatonic, setPentatonic, speechMuted, setSpeechMuted } = useStore()
   const [volume, setVolume] = useState(70)
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2.5 xl:flex-nowrap">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2.5">
       <Btn
         variant="primary"
         size="md"
@@ -123,10 +123,6 @@ export function TransportBar() {
         <Btn size="sm" aria-pressed={speechMuted} onClick={() => setSpeechMuted(!speechMuted)} aria-label={speechMuted ? t.speechOff : t.speechOn}>
           {speechMuted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
           <span className="hidden 2xl:inline">{speechMuted ? t.speechOff : t.speechOn}</span>
-        </Btn>
-        <Btn size="sm" variant="outline" onClick={() => setExportOpen(true)} aria-label={t.exportTactile} title={t.exportTactile}>
-          <Download aria-hidden="true" />
-          <span className="hidden 2xl:inline">{t.exportTactile}</span>
         </Btn>
       </div>
     </div>
