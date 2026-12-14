@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Mic, MicOff } from 'lucide-react'
+import { HelpCircle, Mic, MicOff, X } from 'lucide-react'
 import { stopSpeaking } from '@/lib/echolab/speech'
 import { useStore } from './store'
 import { Btn } from './ui'
@@ -55,6 +55,7 @@ export function VoiceCommander() {
   activeRef.current = active
   const recRef = useRef<Rec | null>(null)
   const [voiceErr, setVoiceErr] = useState<string | null>(null)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   const handleTranscript = useCallback(
     (raw: string) => {
@@ -437,11 +438,34 @@ export function VoiceCommander() {
     }
   }, [])
 
+  const voiceGuideItems =
+    lang === 'ar'
+      ? [
+          { group: 'الدرس والقراءة', cmds: ['ابدأ الدرس', 'اشرح ببساطة', 'شرح جامعي', 'المصطلحات', 'بودكاست'] },
+          { group: 'الاختبار', cmds: ['افتح الاختبار', 'أجب بالصوت', 'أ / ب / ج / د', 'أسئلة جديدة', 'أوقف الاختبار'] },
+          { group: 'المعلّم الذكي والتحكم', cmds: ['اسأل المعلم [سؤالك]', 'انزل / اصعد', 'توقف / اسكت'] },
+        ]
+      : [
+          { group: 'Lesson & Audio', cmds: ['Start the lesson', 'Explain simple', 'Explain detailed', 'Key terms', 'Podcast'] },
+          { group: 'Quiz', cmds: ['Open quiz', 'Answer by voice', 'A / B / C / D', 'New questions', 'Stop quiz'] },
+          { group: 'AI Tutor & Control', cmds: ['Ask AI [question]', 'Scroll down / up', 'Stop / Stop AI'] },
+        ]
+
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="relative flex items-center gap-1.5">
       <Btn size="sm" variant={active ? 'primary' : 'outline'} aria-pressed={active} onClick={toggle} title={voiceErr ?? lastCmd ?? t.voiceControl}>
         {active ? <Mic className="animate-pulse" aria-hidden="true" /> : <MicOff aria-hidden="true" />}
         <span className="hidden lg:inline">{t.voiceControl}</span>
+      </Btn>
+      <Btn
+        size="sm"
+        variant={guideOpen ? 'primary' : 'ghost'}
+        aria-expanded={guideOpen}
+        aria-label={lang === 'ar' ? 'دليل الأوامر الصوتية' : 'Voice commands guide'}
+        title={lang === 'ar' ? 'دليل الأوامر الصوتية' : 'Voice commands guide'}
+        onClick={() => setGuideOpen((o) => !o)}
+      >
+        <HelpCircle className="size-4" aria-hidden="true" />
       </Btn>
       {voiceErr && (
         <span role="alert" className="max-w-52 truncate rounded-md border border-destructive/50 bg-destructive/10 px-2 py-1 text-[11px] text-destructive" title={voiceErr}>
@@ -452,6 +476,51 @@ export function VoiceCommander() {
         <span className="hidden max-w-32 truncate rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[11px] text-primary xl:inline" title={lastCmd}>
           {lastCmd}
         </span>
+      )}
+
+      {guideOpen && (
+        <div
+          role="region"
+          aria-label={lang === 'ar' ? 'الأوامر الصوتية المتاحة' : 'Available voice commands'}
+          className="fixed end-4 top-16 z-50 w-[min(92vw,24rem)] rounded-2xl border border-border bg-card p-4 text-start shadow-2xl"
+        >
+          <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
+            <span className="text-sm font-bold text-foreground">
+              {lang === 'ar' ? 'ماذا يمكنك أن تقول؟' : 'Voice Commands You Can Say'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setGuideOpen(false)}
+              aria-label={t.close}
+              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex flex-col gap-3">
+            {voiceGuideItems.map((sec) => (
+              <div key={sec.group} className="flex flex-col gap-1.5">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">{sec.group}</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {sec.cmds.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => {
+                        if (!c.includes('[') && !c.includes('/')) {
+                          handleTranscriptRef.current(c)
+                        }
+                      }}
+                      className="rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground transition hover:border-primary hover:bg-primary/10"
+                    >
+                      “{c}”
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   )
