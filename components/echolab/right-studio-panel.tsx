@@ -264,12 +264,8 @@ export function RightStudioPanel() {
       }
     }
     rec.onend = () => setListeningQuiz(false)
-    rec.onerror = (ev: unknown) => {
+    rec.onerror = () => {
       setListeningQuiz(false)
-      const err = (ev as { error?: string } | null)?.error
-      if (err === 'not-allowed' || err === 'service-not-allowed') {
-        announce(t.micDenied)
-      }
     }
     quizRecRef.current = rec
     setListeningQuiz(true)
