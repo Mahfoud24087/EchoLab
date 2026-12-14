@@ -286,6 +286,71 @@ export function StudyStudio() {
         payloadImage = attachedFile.dataUrl
       }
 
+      // When using server Groq (text-only) without a Gemini Vision key, run high-contrast client OCR (ara+eng+fra) first
+      if (studyKind === 'image' && payloadImage && !geminiKey.startsWith('AIza')) {
+        try {
+          const { extractImageOcr } = await import('@/lib/echolab/ocr')
+          const ocr = await extractImageOcr(payloadImage)
+          if (ocr.text.trim().length >= 8) {
+            const ocrRes = await fetch('/api/study', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                kind: 'text',
+                text: ocr.text.trim(),
+                apiKey: geminiKey || undefined,
+                model: geminiModel || undefined,
+              }),
+            })
+            if (ocrRes.ok) {
+              const data = (await ocrRes.json()) as {
+                title?: { en: string; ar: string }
+                subject?: { en: string; ar: string }
+                category?: StudyCategory
+                simpleSummary?: { en: string; ar: string }
+                detailedSummary?: { en: string; ar: string }
+                readingPassage?: { en: string; ar: string }
+                keyTerms?: StudyMaterial['keyTerms']
+                regions?: { id?: string; name: { en: string; ar: string }; desc: { en: string; ar: string }; x: number; y: number }[]
+                quiz?: StudyMaterial['quiz']
+              }
+              const created: StudyMaterial = {
+                id: `ai-ocr-${Date.now()}`,
+                category: data.category ?? 'general',
+                title: data.title ?? { en: 'Study Guide', ar: 'ملخص دراسي' },
+                subject: data.subject ?? { en: 'Custom Lesson', ar: 'درسك المخصّص' },
+                simpleSummary: data.simpleSummary ?? { en: '', ar: '' },
+                detailedSummary: data.detailedSummary ?? data.simpleSummary ?? { en: '', ar: '' },
+                readingPassage: data.readingPassage,
+                keyTerms: Array.isArray(data.keyTerms) ? data.keyTerms : [],
+                visualKind: 'image',
+                imageUrl: payloadImage,
+                regions: Array.isArray(data.regions)
+                  ? data.regions.map((r, i) => ({
+                      id: r.id || `r-${i}`,
+                      name: r.name,
+                      desc: r.desc,
+                      x: Math.min(95, Math.max(5, Number(r.x) || 50)),
+                      y: Math.min(95, Math.max(5, Number(r.y) || 50)),
+                      related: [],
+                    }))
+                  : [],
+                quiz: Array.isArray(data.quiz) ? data.quiz : [],
+              }
+              addMaterial(created)
+              recordLesson()
+              setAttachedFile(null)
+              setInputText('')
+              setBusy(false)
+              announce(`${created.title[lang]}. ${created.simpleSummary[lang]}`)
+              return
+            }
+          }
+        } catch {
+          /* fall through to server /api/study */
+        }
+      }
+
       const res = await fetch('/api/study', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
