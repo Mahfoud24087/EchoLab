@@ -225,8 +225,8 @@ export function EchoCastPlayer({ material }: { material: StudyMaterial }) {
             </h2>
             <p className="text-xs text-muted-foreground">
               {lang === 'ar'
-                ? 'حوار صوتي مكاني بين محاوِر (يسار) وخبير (يمين) يشرح الدرس لك'
-                : '2-host spatial audio dialogue (Host Left ear · Expert Right ear)'}
+                ? 'حوار بالذكاء الاصطناعي بين محاوِر (يسار) وخبير (يمين) · يُفضّل استخدام سماعات الرأس'
+                : 'AI-generated 2-host dialogue (Host Left · Expert Right) · Headphones recommended'}
             </p>
           </div>
         </div>

@@ -158,7 +158,7 @@ export const STUDY_PRESETS: StudyMaterial[] = [
     keyTerms: [
       { term: { en: 'Stereo Panning', ar: 'التوزيع الصوتي المكاني' }, definition: { en: 'Places sounds between left and right ears to convey horizontal spatial layout.', ar: 'يوزّع الصوت بين الأذن اليسرى واليمنى لتمثيل الاتجاه الأفقي في الفضاء.' } },
       { term: { en: 'Tactile SVG', ar: 'ملف لمسي SVG' }, definition: { en: 'High-contrast printable outline designed for swell paper and Braille embossers.', ar: 'مخطط عالي التباين قابل للطباعة على ورق الانتفاخ وطابعات برايل.' } },
-      { term: { en: 'Blindfold Mode (C)', ar: 'وضع الإعصابة (C)' }, definition: { en: 'Hides visuals so learners and judges experience 100% sound-only navigation.', ar: 'يخفي الشاشة لتجربة التعلّم بالصوت ولوحة المفاتيح فقط.' } },
+      { term: { en: 'Blindfold Mode (C)', ar: 'وضع الإعصابة (C)' }, definition: { en: 'Hides visuals so learners and judges experience audio-and-keyboard navigation.', ar: 'يخفي الشاشة لتجربة التعلّم بالصوت ولوحة المفاتيح فقط.' } },
     ],
     visualKind: 'heart',
     regions: HEART_REGIONS,
@@ -227,11 +227,11 @@ export const STUDY_PRESETS: StudyMaterial[] = [
   {
     id: 'motor-voice-control',
     category: 'cs',
-    title: { en: 'Zero-Touch Learning: Voice & Switch Access', ar: 'التعلّم بلا لمس: التحكم الصوتي والمسح التلقائي' },
+    title: { en: 'Voice & Switch-Access Learning', ar: 'التعلّم بالصوت والمسح التلقائي' },
     subject: { en: 'Motor-Impaired & Multilingual Track', ar: 'مسار الإعاقة الحركية واللغات' },
     simpleSummary: {
-      en: 'Students with motor disabilities can control EchoLab completely without a mouse—using Voice Commander (V) or single-key Switch-Access Auto-Scan (Space) in Arabic and English.',
-      ar: 'يستطيع الطلاب ذوو الإعاقة الحركية التحكم في EchoLab بالكامل دون فأرة — عبر الأوامر الصوتية (V) أو المسح التلقائي بمفتاح واحد (Space) بالعربية والإنجليزية.',
+      en: 'Students with motor disabilities can navigate EchoLab with Voice Commander (V on Chrome/Edge), keyboard shortcuts, or single-key Switch-Access Auto-Scan (Space) in Arabic and English.',
+      ar: 'يمكن للطلاب ذوي الإعاقة الحركية التنقّل في EchoLab عبر الأوامر الصوتية (V على Chrome/Edge) أو اختصارات لوحة المفاتيح أو المسح التلقائي بمفتاح واحد (Space).',
     },
     detailedSummary: {
       en: 'EchoLab combines continuous bilingual speech recognition (Voice Commander) with sequential Switch-Access scanning so learners with limited mobility can navigate tabs, scroll, ask the AI tutor, trigger EchoCast, and answer quizzes hands-free.',

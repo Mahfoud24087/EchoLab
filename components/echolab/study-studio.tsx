@@ -177,6 +177,7 @@ export function StudyStudio() {
     setExportOpen,
     progress,
     recordLesson,
+    resetProgress,
   } = useStore()
 
   const [level, setLevel] = useState<'simple' | 'detailed'>('simple')
@@ -235,15 +236,31 @@ export function StudyStudio() {
     if (!file) return
     setErrorMsg(null)
     if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+      if (file.size > 10 * 1024 * 1024) {
+        setErrorMsg(
+          lang === 'ar'
+            ? 'ملف PDF كبير جداً (الحد الأقصى 10 ميغابايت للحفاظ على سرعة الأجهزة الضعيفة).'
+            : 'PDF file is too large (max 10 MB to keep low-end devices responsive).',
+        )
+        return
+      }
       setAttachedFile({ name: file.name, kind: 'pdf', file })
       return
     }
     if (file.type.startsWith('image/')) {
+      if (file.size > 6 * 1024 * 1024) {
+        setErrorMsg(lang === 'ar' ? 'الصورة كبيرة جداً (الحد الأقصى 6 ميغابايت).' : 'Image file is too large (max 6 MB).')
+        return
+      }
       const dataUrl = await fileToDataUrl(file)
       setAttachedFile({ name: file.name, kind: 'image', dataUrl })
       return
     }
     if (file.type.startsWith('text/') || /\.(txt|md|csv)$/i.test(file.name)) {
+      if (file.size > 1024 * 1024) {
+        setErrorMsg(lang === 'ar' ? 'الملف النصي كبير جداً (الحد الأقصى 1 ميغابايت).' : 'Text file is too large (max 1 MB).')
+        return
+      }
       const text = await file.text()
       setAttachedFile({ name: file.name, kind: 'text', text })
       return
@@ -707,30 +724,48 @@ export function StudyStudio() {
           </div>
         </div>
 
-        {/* Compact Student Mastery & Accessibility Progress Strip */}
-        <div
-          aria-label={lang === 'ar' ? 'تقدّم التعلّم' : 'Learning progress'}
-          className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card/60 p-3 text-center"
-        >
-          <div>
-            <div className="font-mono text-lg font-bold text-primary" dir="ltr">
-              {progress.lessonsStudied}
+        {/* Compact Student Mastery & Accessibility Progress Strip (100% local privacy) */}
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card/60 p-3">
+          <div
+            aria-label={lang === 'ar' ? 'تقدّم التعلّم' : 'Learning progress'}
+            className="grid grid-cols-3 gap-2 text-center"
+          >
+            <div>
+              <div className="font-mono text-lg font-bold text-primary" dir="ltr">
+                {progress.lessonsStudied}
+              </div>
+              <div className="text-[11px] text-muted-foreground">{t.progressLessons}</div>
             </div>
-            <div className="text-[11px] text-muted-foreground">{t.progressLessons}</div>
+            <div>
+              <div className="font-mono text-lg font-bold text-accent" dir="ltr">
+                {progress.quizzesAnswered > 0
+                  ? `${Math.round((progress.quizzesCorrect / progress.quizzesAnswered) * 100)}%`
+                  : '—'}
+              </div>
+              <div className="text-[11px] text-muted-foreground">{t.progressQuiz}</div>
+            </div>
+            <div>
+              <div className="font-mono text-lg font-bold text-foreground" dir="ltr">
+                {progress.voiceCommandsUsed}
+              </div>
+              <div className="text-[11px] text-muted-foreground">{t.progressVoice}</div>
+            </div>
           </div>
-          <div>
-            <div className="font-mono text-lg font-bold text-accent" dir="ltr">
-              {progress.quizzesAnswered > 0
-                ? `${Math.round((progress.quizzesCorrect / progress.quizzesAnswered) * 100)}%`
-                : '—'}
-            </div>
-            <div className="text-[11px] text-muted-foreground">{t.progressQuiz}</div>
-          </div>
-          <div>
-            <div className="font-mono text-lg font-bold text-foreground" dir="ltr">
-              {progress.voiceCommandsUsed}
-            </div>
-            <div className="text-[11px] text-muted-foreground">{t.progressVoice}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+            <span>
+              {lang === 'ar'
+                ? '🔒 تُحفظ إحصاءاتك محلياً على جهازك فقط (لا تتبّع خارجي).'
+                : '🔒 Saved privately on your device only (zero external tracking).'}
+            </span>
+            {(progress.lessonsStudied > 0 || progress.quizzesAnswered > 0 || progress.voiceCommandsUsed > 0) && (
+              <button
+                type="button"
+                onClick={resetProgress}
+                className="underline hover:text-foreground"
+              >
+                {lang === 'ar' ? 'مسح الإحصاءات' : 'Reset stats'}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -774,10 +809,28 @@ export function StudyStudio() {
       <section id="lesson-header-section" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex flex-col gap-1">
-            <span className="inline-flex w-fit items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-primary">
-              <CategoryIcon category={material.category} />
-              {material.subject[lang]}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex w-fit items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-primary">
+                <CategoryIcon category={material.category} />
+                {material.subject[lang]}
+              </span>
+              <span
+                className={cn(
+                  'rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                  material.id.startsWith('ai-') || material.id.startsWith('custom-')
+                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                    : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400',
+                )}
+              >
+                {material.id.startsWith('ai-') || material.id.startsWith('custom-')
+                  ? lang === 'ar'
+                    ? 'ملخص بالذكاء الاصطناعي · يُنصح بالتحقق من التفاصيل الحساسة'
+                    : 'AI-Generated Summary · Verify critical details'
+                  : lang === 'ar'
+                    ? 'درس تعليمي مُراجَع · يعمل دون إنترنت'
+                    : 'Curated Offline Lesson'}
+              </span>
+            </div>
             <h2 className="text-xl font-bold text-foreground md:text-2xl">{material.title[lang]}</h2>
           </div>
 
@@ -797,6 +850,14 @@ export function StudyStudio() {
             />
           </div>
         </div>
+
+        {material.category === 'medicine' && (
+          <p role="note" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200">
+            {lang === 'ar'
+              ? 'تنبيه تعليمي: هذا المحتوى التشريحي لأغراض الدراسة المبسّطة فقط ولا يُعدّ استشارة طبية.'
+              : 'Educational Notice: This anatomy overview is for study purposes only and is not medical advice.'}
+          </p>
+        )}
 
         <div className="rounded-xl border border-border bg-background/60 p-4">
           <p className="text-pretty text-base leading-relaxed text-foreground">

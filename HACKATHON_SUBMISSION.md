@@ -1,8 +1,8 @@
 # Ryze Hacks 2026 — EchoLab Submission Pack
 
-- **Track:** Accessible Education
+- **Track:** Accessible Education (Sustainable & Inclusive Learning)
 - **Division:** Undergraduate (19–22)
-- **Live Demo:** https://0echolab.vercel.app *(remember to disable Vercel Authentication in Project Settings → Deployment Protection so judges can open it publicly)*
+- **Live Demo:** https://0echolab.vercel.app
 - **GitHub Repository:** https://github.com/Mahfoud24087/EchoLab
 - **Submission Deadline:** December 17, 2026 at 11:45 PM PST
 
@@ -11,60 +11,49 @@
 ## 1. Devpost Submission Copy
 
 ### Project Name
-**EchoLab — Inclusive Spatial Audio & AI Learning Studio**
+**EchoLab — Offline-First Spatial Audio STEM & Accessible Learning Studio**
 
 ### Tagline
-*See With Sound. Learn Without Limits.* Turn any PDF, textbook photo, equation, or diagram into 3D spatial audio, natural bilingual voice, dyslexia-friendly reading, and 100% hands-free quizzes.
+*Learn Without Barriers. By Sound & Focus.* A free, zero-install, offline-ready web studio that turns STEM graphs, equations, and study notes into exact spatial audio, touchable Tactile SVGs, dyslexia-friendly reading, and voice/switch-assisted learning.
 
-### Inspiration
-Over 2.2 billion people live with vision impairment, and millions more navigate dyslexia or motor disabilities every day in classrooms built almost exclusively around dense visual textbooks and mouse-driven interfaces. Existing tools are fragmented: screen readers fail on math curves and scientific diagrams, PDF readers choke on Arabic/bilingual layouts, and standard study apps require constant clicking or typing. We built **EchoLab** so blind, low-vision, dyslexic, motor-impaired, and everyday students can learn **any subject in any language** together in one calm, inclusive studio.
+### Inspiration & Sustainability (UN SDG 4 & SDG 10)
+In under-resourced schools across **Mauritania, North/West Africa, and developing regions**, assistive hardware like refreshable Braille displays ($2,000–$5,000) and proprietary screen-reader STEM add-ons are out of reach. As a result, blind, low-vision, dyslexic, and motor-impaired students are locked out of graphs, physics curves, and modern digital classrooms.
 
-### What It Does
-1. **Universal Study Studio (`Learn`)**: Upload any **PDF**, **photo of a textbook/diagram**, or **pasted/spoken notes** across History, Medicine, Languages, Arts, or Science. EchoLab extracts content via server-side PDF parsing (`unpdf`) and bilingual OCR (`tesseract.js` Arabic + English), then generates:
-   - **Simple (Easy Read)** vs. **Detailed (University)** explanations.
-   - **Natural Bilingual Neural Voice** (`msedge-tts` in Arabic & English, never robotic browser-default voices).
-   - **Interactive Spatial Maps** for visual diagrams (Human Heart, Van Gogh's *The Starry Night*, Animal Cell, uploaded images).
-   - **AI Study Tutor & Dynamic Quizzes** tailored directly to the uploaded lesson with randomized A–D answer options.
-2. **Hands-Free Voice Commander (`V`)**: Motor-impaired and blind learners can open lessons, switch tabs, scroll, stop/resume speech, generate quizzes, and answer multiple-choice questions completely by voice in English or Arabic.
-3. **Blindfold Curtain (`C`)**: Screen-free auditory mode for blind users and empathy testing.
-4. **Dyslexia & Severe Motor Accessibility**: Includes a **Dyslexia Reading Ruler** (horizontal focus band tracking pointer/focus), **Dyslexia-friendly spacing**, **100%–130% text scaling**, **WCAG AAA High Contrast theme**, and **Switch-Access Auto-Scan** (`Space` to select sequentially highlighted controls).
-5. **Spatial Math & Data Audio (`Math Audio`)**: Real Web Audio stereo panning (`L ◀━━●━━▶ R`) and pitch mapping (`220–880 Hz`) for equations and charts, plus interactive **Tactile SVG Export** (`A4` / `Letter`) ready for embossers/swell paper.
+**EchoLab** directly advances **UN SDG 4 (Quality Education)** and **UN SDG 10 (Reduced Inequalities)**:
+- **Zero-Cost & Zero-Install:** Runs in any modern browser on low-end phones or school laptops, with PWA offline caching (`public/sw.js`) and low-bandwidth (`Save-Data` / 2G) image skipping.
+- **Replaces Expensive Hardware:** Standard headphones become a 3D spatial graph explorer, and standard printers/swell paper receive embosser-ready **Tactile SVG** sheets.
+- **Reusable by Teachers:** Educators can paste custom equations, CSV datasets, or lesson notes and export printable tactile sheets or reusable accessible quizzes.
 
-### How We Built It
-- **Frontend**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, PWA Service Worker (`public/sw.js`) for offline resilience.
-- **Spatial Audio & Neural Speech**: Web Audio API (`StereoPannerNode`, `BiquadFilterNode`, pentatonic/continuous quantization) + `msedge-tts` API route (`/api/tts`) + Web Speech Recognition.
-- **Document & Vision Pipeline**: `/api/extract-pdf` (`unpdf`), `/api/study`, `/api/chat`, `/api/quiz-more`, and `/api/vision` powered by Groq (`openai/gpt-oss-120b`) / Gemini fallback + server-side `tesseract.js` (`ara+eng`).
+### Core Signature Experience (Depth Over Hype)
+1. **Exact Offline STEM Spatial Audio (`Math Audio`):**
+   - Evaluates mathematical functions (`f(x)`, `g(x)`) and data charts **deterministically offline** — no AI hallucination on numbers.
+   - Maps horizontal position `X` to stereo panning (`L ◀━━●━━▶ R`, headphones recommended) and `Y` to pitch (`220–880 Hz`).
+   - Includes **`Read raw data`** (`اقرأ البيانات الخام`) so blind students can inspect and hear exact computed coordinates and landmarks directly, plus **Touchable Tactile SVG Export** (`A4` / `Letter`) that sonifies peaks, valleys, intersections, and zeros on hover/tap before printing.
+2. **Adaptive Accessible Study Studio (`Learn`):**
+   - **Dyslexia Support:** WCAG AAA High Contrast, `100%–130%` text scale, dyslexia-friendly spacing, **Easy Read** mode, and a live **Dyslexia Reading Ruler** tracking cursor/focus.
+   - **Motor Accessibility:** Keyboard-first navigation, **Voice Commander (`V`)** with an interactive `?` command guide and auto-scrolling to active sections (Chrome/Edge), plus **Switch-Access Auto-Scan** (`Space` single-key selection).
+   - **EchoCast (2-Voice Spatial Podcast):** Turns lessons into a 6-turn bilingual dialogue (Host Left ear · Expert Right ear) with synchronized visual highlighting and automatic voice-overlap prevention.
+   - **Trust, Accuracy & Privacy:** Clear separation between **Computed Mathematically (Offline Exact)** and **AI-Generated (Verify Critical Details)** badges, explicit **Educational Notice** on anatomy content, strict file-size guards (`10 MB` PDF / `6 MB` image), and **device-only private localStorage progress** with one-click reset.
 
-### Challenges We Ran Into
-- Balancing **rich accessibility** (Blindfold, Voice Control, Reading Ruler, Switch Access, Tactile SVG) with a **calm, uncluttered UI** so students aren't overwhelmed.
-- Handling **browser security policies** (e.g. `User Activation` blocking programmatic file-picker clicks from async voice callbacks) cleanly by focusing the upload control for single-key `Space`/`Enter` activation.
-- Fixing **Arabic RTL / BiDi** numeric rendering and building a reliable **bilingual neural TTS** endpoint (`ar-SA-ZariyahNeural` / `en-US-AriaNeural`).
-
-### Accomplishments That We're Proud Of
-- Built a truly **universal** assistive studio—not limited to math—tested with real Arabic History PDFs/images, Medicine, Art, and Languages.
-- Zero-jank **3D acoustic & real-student intro experience** showcasing all four disability pillars (`Blind`, `Dyslexia`, `Motor`, `Multilingual`).
-- Live **Student Progress & Mastery Tracker** (`Lessons studied`, `Quiz accuracy`, `Voice commands`) persisted locally.
-
-### What's Next
-- Direct Bluetooth Braille display (HID) output for tactile equations and quiz feedback.
-- Teacher dashboard for exporting accessible lesson packs and class mastery reports.
+### Honest Limitations & Roadmap
+- **OCR & Scans:** Client-side Tesseract OCR (`ara+eng+fra` with high-contrast preprocessing) works well on clean printed pages, while blurry photos, stylized Arabic calligraphy, or complex handwritten equations remain challenging — we surface honest fallback notices rather than fabricating readings.
+- **Voice & TTS:** Neural Arabic/English speech (`/api/tts`) requires an internet connection and gracefully falls back to device browser speech offline (whose Arabic voice quality varies across Android/iOS/Windows). Continuous Web Speech Recognition (`Voice Nav`) works best on **Chrome and Edge** (Brave blocks Google's Web Speech API by default — EchoLab detects and warns the user clearly).
+- **Screen Readers (NVDA / VoiceOver / TalkBack):** Users can mute EchoLab's built-in TTS in the top bar while keeping Spatial Audio tones active so voices never collide, and the Welcome overlay places **`Skip to App`** first in DOM focus order.
+- **Roadmap:** Direct Bluetooth HID Braille display output, offline Whisper-WASM speech recognition, classroom teacher packs, and structured user-study benchmarks (*time & accuracy to interpret a function graph with vs. without EchoLab*).
 
 ---
 
 ## 2. Demo Video Script (< 3 Minutes — Target ~2:35)
 
-- **0:00 – 0:25 | Opening Hook & Living Intro (`0echolab.vercel.app`)**
-  - *Visual:* Open `https://0echolab.vercel.app`. Click through the 4 student pillars (`Blind`, `Dyslexia`, `Motor-Impaired`, `All Subjects`) and click **Hear Spatial Sound**.
-  - *Voiceover:* *"2.2 billion people face vision impairment, alongside millions navigating dyslexia and motor disabilities—yet modern education is still locked behind visual PDFs and mouse clicks. Meet EchoLab: an inclusive spatial audio and AI studio built so every student learns without barriers."*
-- **0:25 – 0:55 | Universal Upload (Any Subject, Any Language)**
-  - *Visual:* Click **Enter EchoLab**. Upload a real PDF or textbook photo (e.g. Arabic History *House of Wisdom*), click **Start Learning**, and play the natural **Arabic/English Neural Voice**. Toggle **Simple (Easy Read)** vs. **Detailed**.
-  - *Voiceover:* *"Upload any PDF, textbook photo, or notes—from Islamic History to Medicine. EchoLab extracts the text, translates it seamlessly, and reads it aloud with natural neural speech and Easy-Read spacing."*
-- **0:55 – 1:30 | Dyslexia Reading Ruler & Blindfold + Voice Control**
-  - *Visual:* Open **Accessibility Settings**, toggle **Dyslexia Reading Ruler**, move cursor over text. Then enable **Voice Nav (`V`)** and say `"Open quiz"` / `"Start quiz"` / `"Blindfold"` (or press `C`).
-  - *Voiceover:* *"For dyslexic learners, our Reading Ruler keeps focus locked line by line. For blind and motor-impaired students, Voice Commander and Blindfold Mode turn the entire studio 100% hands-free and screen-free—plus Switch-Access Auto-Scan for single-key control."*
-- **1:30 – 2:10 | Spatial Math & Tactile SVG Export**
-  - *Visual:* Switch to **Math Audio**, play the stereo sweep (`sin(x)`), show the live frequency/pan indicator, and open **Export Tactile SVG** preview (`A4`, high-contrast).
-  - *Voiceover:* *"In STEM, EchoLab maps equations and data charts into real 3D stereo sound—left-to-right panning and pitch—and exports embosser-ready Tactile SVG sheets."*
-- **2:10 – 2:35 | AI Tutor, Dynamic Quiz & Closing**
-  - *Visual:* Ask a question in **Ask AI**, answer a generated quiz question, and show the **Progress & Mastery Strip** updating on the launcher.
-  - *Voiceover:* *"With built-in AI tutoring, dynamic quizzes, and offline PWA support, EchoLab turns accessibility from an afterthought into a superpower. Thank you."*
+- **0:00 – 0:25 | The Problem & SDG 4 / 10 Hook (`0echolab.vercel.app`)**
+  - *Visual:* Open `https://0echolab.vercel.app`. Show `Skip to App` focused first, toggle `EN ⇄ عربي`, click **Hear Spatial Sound**.
+  - *Voiceover:* *"In low-resource classrooms from Mauritania to around the world, a single Braille display costs thousands of dollars—locking disabled students out of STEM graphs and modern textbooks. EchoLab is a free, zero-install, offline-ready web studio built for SDG 4 and SDG 10."*
+- **0:25 – 1:10 | Core Strength: Exact Offline STEM Spatial Audio & Touchable Tactile SVG**
+  - *Visual:* Click **Math Audio**, show the **`Computed mathematically · Offline exact`** badge, press **Play sweep** on `f(x)`/`g(x)`, click **`Read raw data`** to verify exact coordinates, then open **Export tactile SVG** and hover/click landmarks to hear them chime before printing.
+  - *Voiceover:* *"For a blind learner, an AI hallucination on a graph is worse than no description at all. EchoLab computes math curves deterministically offline, maps X to left-right stereo headphones and Y to pitch, reads raw coordinates on demand, and lets students touch and hear Tactile SVG sheets before printing."*
+- **1:10 – 1:55 | Dyslexia Reading Ruler, Voice Auto-Scroll & Switch-Access Auto-Scan**
+  - *Visual:* Switch to **Learn**, open Accessibility Settings, demonstrate **Dyslexia Reading Ruler** and **Switch-Access Auto-Scan (`Space`)**, then open the `?` **Voice Guide** and show hands-free navigation scrolling cleanly to sections.
+  - *Voiceover:* *"Beyond vision, EchoLab adapts to dyslexia with Easy Read and a line-tracking Reading Ruler, and to motor disabilities with Voice Navigation and single-key Switch-Access scanning."*
+- **1:55 – 2:35 | EchoCast 2-Voice Spatial Podcast, Privacy & Closing**
+  - *Visual:* Click **Play Spatial Podcast** (`EchoCast` L/R dialogue with live highlight), show the **AI-Generated** provenance badge and device-only privacy progress strip.
+  - *Voiceover:* *"And with EchoCast—our bilingual left-and-right spatial audio podcast—any lesson becomes an engaging dialogue, with zero external tracking. Free, offline-capable, and built for every learner."*

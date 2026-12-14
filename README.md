@@ -1,23 +1,25 @@
-# EchoLab — Inclusive Spatial Audio & AI Learning Studio
+# EchoLab — Offline-First Spatial Audio STEM & Accessible Learning Studio
 
-> **Built for Ryze Hacks 2026 (Accessible Education Track)**  
-> *See With Sound. Learn Without Limits.*
+> **Built for Ryze Hacks 2026 (Accessible Education Track · UN SDG 4 & SDG 10)**  
+> *Learn Without Barriers. By Sound & Focus.*
 
-EchoLab turns **any PDF, textbook photo, pasted notes, equation, or scientific diagram** into **3D spatial audio**, **natural bilingual voice (Arabic & English)**, **dyslexia-friendly reading**, and **100% hands-free voice navigation & quizzes** — designed for **blind, low-vision, dyslexic, motor-impaired, and everyday learners**.
+**Live Demo:** https://0echolab.vercel.app
 
-## Key Features
+EchoLab is a **free, zero-install, offline-capable web studio** designed to make STEM graphs, equations, diagrams, and classroom lessons accessible to **blind, low-vision, dyslexic, motor-impaired, and everyday students**—especially in low-resource schools (such as Mauritania and the MENA/Africa region) where proprietary Braille displays and paid assistive software are unaffordable.
 
-- **Universal Study Studio (`Learn`)**: Upload PDFs (`unpdf`), textbook/diagram photos (server-side OCR + AI vision), or type any topic across **History, Medicine, Languages, Art, and Science** — get structured lessons, **Simple (Easy Read)** vs. **Detailed (University)** modes, and **natural neural voice** (`msedge-tts` in Arabic & English).
-- **Hands-Free Voice Commander (`V`)**: Navigate tabs, open lessons, scroll, stop/resume speech, generate quizzes, and answer questions completely by voice in Arabic and English.
-- **Blindfold Mode (`C`)**: Full-screen accessible audio-only overlay for screen-free auditory learning.
-- **Spatial Math & Data Audio (`Math Audio`)**: Explore equations and charts with real Web Audio stereo panning (`L ◀━━●━━▶ R`), pitch mapping (`220–880 Hz`), landmark jumping, and **Tactile SVG Export** (`A4` / `Letter`).
-- **Offline-First PWA & Accessibility Settings**: High Contrast, Studio Dark, Clean Light, Dyslexia-friendly spacing, text scaling (`100%–130%`), reduced motion, and synth timbre/speech rate controls.
+## Core Experience & Trust Architecture
 
-## Tech Stack
+- **Exact Offline Spatial STEM Audio (`Math Audio`):** Deterministically computes mathematical curves (`f(x)`, `g(x)`) and charts offline—mapping `X` to stereo panning (`L ◀━━●━━▶ R`, headphones recommended) and `Y` to pitch (`220–880 Hz`). Includes **`Read raw data`** for direct coordinate verification and **Touchable Tactile SVG Export** (`A4` / `Letter`) that chimes on landmarks before printing.
+- **Dyslexia & Reading Focus (`Learn`):** WCAG AAA High Contrast, `100%–130%` text scaling, dyslexia-friendly spacing, **Simple (Easy Read)** vs. **Detailed** summaries, and a **Dyslexia Reading Ruler** tracking pointer/focus.
+- **Motor Accessibility:** Keyboard-first shortcuts, **Voice Commander (`V`)** with an interactive `?` guide and smooth auto-scrolling to active sections (Chrome/Edge), plus **Switch-Access Auto-Scan** (`Space` single-key control).
+- **EchoCast (2-Voice Spatial Podcast):** Generates a 6-turn bilingual dialogue (`Host` Left ear · `Expert` Right ear) with live transcript highlighting and voice-overlap prevention.
+- **Transparency & Privacy:** Clearly distinguishes **Computed Mathematically (Offline Exact)** from **AI-Generated (Verify Critical Details)** content, includes educational disclaimers on anatomy lessons, guards against oversized files (`10 MB` PDF / `6 MB` image), skips heavy intro images on `2G / Save-Data` connections, and stores learning stats **locally on-device only** with one-click reset.
 
-- **Framework**: Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS
-- **Audio & Voice**: Web Audio API (`StereoPannerNode`, `BiquadFilterNode`), `msedge-tts`, Web Speech Recognition
-- **Document & Vision**: `unpdf`, `tesseract.js` (`ara+eng`), Groq / Gemini API (`GROQ_API_KEY` or `GEMINI_API_KEY`)
+## Honest Limitations & Roadmap
+
+- **OCR:** Client-side Tesseract OCR (`ara+eng+fra` with grayscale contrast boost) handles clean printed documents well; blurry scans, stylized calligraphy, or complex math photos remain limited and surface honest notices.
+- **Speech & Voice:** Neural AR/EN TTS (`/api/tts` via `msedge-tts`) works online and falls back to browser speech offline; Web Speech Recognition works best on **Chrome / Edge**. Screen-reader users (NVDA/VoiceOver/TalkBack) can mute EchoLab's speech in the top bar while keeping Spatial Audio tones active.
+- **Roadmap:** Bluetooth HID Braille display output, offline Whisper-WASM speech input, teacher classroom packs, and controlled student comprehension benchmarks.
 
 ## Local Development
 
@@ -26,14 +28,8 @@ pnpm install
 pnpm dev
 ```
 
-Create `.env.local` (never commit secrets):
+Create `.env.local` (gitignored):
 
 ```env
 GROQ_API_KEY=your_groq_api_key_here
 ```
-
-## Deploying to Vercel
-
-1. Push this repository to GitHub.
-2. Import the project in Vercel and add `GROQ_API_KEY` (or `GEMINI_API_KEY`) in **Project Settings → Environment Variables**.
-3. Deploy!

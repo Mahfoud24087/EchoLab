@@ -223,6 +223,11 @@ export function AccessibilityModal() {
               ]}
             />
           </div>
+          <p className="rounded-lg border border-border bg-card/80 px-3 py-2 text-xs text-muted-foreground">
+            {t.language === 'اللغة'
+              ? 'مستخدمو NVDA أو VoiceOver أو TalkBack: يمكنك كتم النطق المدمج من الشريط العلوي مع إبقاء نغمات الصوت المكاني نشطة لمنع تعارض الأصوات. يُفضّل استخدام سماعات الرأس للصوت الستيريو.'
+              : 'Using NVDA, VoiceOver, or TalkBack? Mute built-in speech in the top bar while keeping Spatial Audio tones on so voices never collide. Headphones are recommended for L/R stereo panning.'}
+          </p>
         </section>
 
         {/* AI Tutor & Vision Key */}

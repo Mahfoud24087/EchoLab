@@ -93,6 +93,7 @@ interface Store {
   recordLesson: () => void
   recordQuiz: (correct: boolean) => void
   recordVoiceCommand: () => void
+  resetProgress: () => void
   textScale: TextScale
   setTextScale: (s: TextScale) => void
   motion: MotionPref
@@ -357,6 +358,16 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const resetProgress = useCallback(() => {
+    const empty = { lessonsStudied: 0, quizzesAnswered: 0, quizzesCorrect: 0, voiceCommandsUsed: 0 }
+    setProgress(empty)
+    try {
+      localStorage.removeItem('echolab:progress')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
   const announce = useCallback((text: string, opts?: { speak?: boolean }) => {
     setCaption(text)
     setLiveMessage(text)
@@ -560,6 +571,7 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
     recordLesson,
     recordQuiz,
     recordVoiceCommand,
+    resetProgress,
     textScale,
     setTextScale,
     motion,

@@ -36,10 +36,10 @@ const STORIES: StoryPillar[] = [
     num: '01',
     image: '/intro/scene-blind.jpg',
     icon: Eye,
-    enPill: 'Blind · Braille & Sonar',
-    arPill: 'المكفوفون · برايل والصوت',
-    enCaption: 'Blind & Low Vision · Graphs, equations & pages become 3D spatial sound',
-    arCaption: 'المكفوفون وضعاف البصر · الرسوم والمعادلات والصفحات تتحول إلى صوت مكاني',
+    enPill: 'Blind · Spatial STEM Audio',
+    arPill: 'المكفوفون · صوت العلوم المكاني',
+    enCaption: 'Blind & Low Vision · Exact math curves & diagrams turned into stereo sound + tactile SVG',
+    arCaption: 'المكفوفون وضعاف البصر · المعادلات والرسوم الدقيقة تتحول لصوت ستيريو وتصدير لمسي SVG',
     accent: 'amber',
   },
   {
@@ -47,10 +47,10 @@ const STORIES: StoryPillar[] = [
     num: '02',
     image: '/intro/scene-dyslexia.jpg',
     icon: BookOpen,
-    enPill: 'Dyslexia · Calm Reading',
-    arPill: 'عُسر القراءة · قراءة مريحة',
-    enCaption: 'Dyslexia Support · Dense text rearranges into calm, spaced lines with voice',
-    arCaption: 'عُسر القراءة · النصوص المزدحمة تتحول إلى سطور هادئة متباعدة مع قراءة صوتية',
+    enPill: 'Dyslexia · Reading Ruler',
+    arPill: 'عُسر القراءة · مسطرة القراءة',
+    enCaption: 'Dyslexia Support · Spaced Easy-Read text, Reading Ruler focus band & spoken guidance',
+    arCaption: 'عُسر القراءة · نصوص مبسّطة متباعدة، مسطرة قراءة أفقية، وقراءة صوتية متزامنة',
     accent: 'cyan',
   },
   {
@@ -58,10 +58,10 @@ const STORIES: StoryPillar[] = [
     num: '03',
     image: '/intro/scene-motor.jpg',
     icon: Hand,
-    enPill: 'Motor-Impaired · Voice Control',
-    arPill: 'الإعاقة الحركية · تحكم صوتي',
-    enCaption: 'Motor Disabilities · Navigate, upload & take quizzes 100% hands-free by voice',
-    arCaption: 'الإعاقة الحركية · تنقّل وارفع الملفات وأجب عن الاختبارات بالصوت فقط دون لمس',
+    enPill: 'Motor · Voice & Switch Scan',
+    arPill: 'الإعاقة الحركية · صوت ومسح تلقائي',
+    enCaption: 'Motor Disabilities · Voice navigation (Chrome/Edge), keyboard shortcuts & single-key Switch Scan',
+    arCaption: 'الإعاقة الحركية · أوامر صوتية (Chrome/Edge)، اختصارات لوحة المفاتيح، ومسح تلقائي بمفتاح واحد',
     accent: 'amber',
   },
   {
@@ -69,10 +69,10 @@ const STORIES: StoryPillar[] = [
     num: '04',
     image: '/intro/scene-language.jpg',
     icon: Languages,
-    enPill: 'All Subjects · AR / EN',
-    arPill: 'كل المواد واللغات',
-    enCaption: 'Every Subject & Language · History, Medicine, Science in natural AR / EN voice',
-    arCaption: 'كل المواد واللغات · التاريخ والطب والعلوم بصوت عربي وإنجليزي طبيعي',
+    enPill: 'Bilingual · Offline-First SDG 4',
+    arPill: 'ثنائي اللغة · تعليم مستدام SDG 4',
+    enCaption: 'Sustainable Education (SDG 4 & 10) · Free, zero-install AR/EN studio for low-resource schools',
+    arCaption: 'تعليم مستدام (الهدف 4 و10) · تطبيق مجاني بلا تثبيت يعمل دون إنترنت للمدارس محدودة الموارد',
     accent: 'cyan',
   },
 ]
@@ -80,9 +80,19 @@ const STORIES: StoryPillar[] = [
 export function IntroGate({ onEnter }: { onEnter: () => void }) {
   const { lang, setLang, motion, unlockAudio, announce } = useStore()
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const skipBtnRef = useRef<HTMLButtonElement>(null)
   const [focus, setFocus] = useState<AssistiveFocus>(0)
   const [lockedFocus, setLockedFocus] = useState(false)
   const [exiting, setExiting] = useState(false)
+  const [lowBandwidth, setLowBandwidth] = useState(false)
+
+  useEffect(() => {
+    skipBtnRef.current?.focus()
+    const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') {
+      setLowBandwidth(true)
+    }
+  }, [])
 
   const focusRef = useRef<AssistiveFocus>(0)
   focusRef.current = focus
@@ -289,44 +299,49 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
       )}
       role="dialog"
       aria-modal="true"
-      aria-label={lang === 'ar' ? 'بوابة دخول إيكو لاب' : 'EchoLab Welcome Gate'}
+      aria-label={lang === 'ar' ? 'ترحيب إيكو لاب — اضغط تخطي للدخول المباشر' : 'EchoLab Welcome — press Skip to enter directly'}
+      aria-describedby="intro-gate-desc"
     >
-      {/* Full-bleed Ken Burns Real Student Photography behind all writing */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        {STORIES.map((st, idx) => {
-          const isCurr = focus === idx
-          return (
-            <img
-              key={st.num}
-              src={st.image}
-              alt=""
-              className={cn(
-                'absolute inset-0 h-full w-full object-cover transition-all duration-1000 ease-out',
-                isCurr ? 'scale-105 opacity-75' : 'scale-100 opacity-0',
-              )}
-            />
-          )
-        })}
-        {/* Deep obsidian vignette keeping edges seamless & center text crisp */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 45%, rgba(4,7,17,0.34) 0%, rgba(4,7,17,0.74) 58%, rgba(4,7,17,0.96) 100%)',
-          }}
-        />
-      </div>
+      {/* Full-bleed Ken Burns Real Student Photography behind all writing (skipped on slow 2G / Save-Data) */}
+      {!lowBandwidth && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <img
+            key={activeStory.num}
+            src={activeStory.image}
+            alt=""
+            decoding="async"
+            className="absolute inset-0 h-full w-full scale-105 object-cover opacity-70 transition-opacity duration-700"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 45%, rgba(4,7,17,0.34) 0%, rgba(4,7,17,0.76) 58%, rgba(4,7,17,0.96) 100%)',
+            }}
+          />
+        </div>
+      )}
 
       {/* 60fps Acoustic Waveform & Sonar Canvas */}
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true" />
 
-      {/* Top minimal bar */}
+      {/* Top minimal bar — Skip button is FIRST in DOM order and receives initial keyboard/SR focus */}
       <header className="relative z-20 flex items-center justify-between px-5 py-3.5 sm:px-8">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/30">
-            <AudioWaveform className="h-5 w-5" />
+        <div className="flex items-center gap-3">
+          <button
+            ref={skipBtnRef}
+            type="button"
+            onClick={handleEnter}
+            className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 backdrop-blur-md transition hover:bg-amber-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+          >
+            {lang === 'ar' ? 'تخطي إلى التطبيق' : 'Skip to App'}
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/30">
+              <AudioWaveform className="h-5 w-5" />
+            </div>
+            <span className="text-lg font-bold tracking-tight text-white">EchoLab</span>
           </div>
-          <span className="text-lg font-bold tracking-tight text-white">EchoLab</span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -339,13 +354,6 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
               { value: 'ar', label: 'عربي' },
             ]}
           />
-          <button
-            type="button"
-            onClick={handleEnter}
-            className="rounded-lg border border-white/15 bg-[#080d1a]/70 px-3 py-1.5 text-xs text-slate-200 backdrop-blur-md transition hover:bg-white/10 hover:text-white"
-          >
-            {lang === 'ar' ? 'تخطي' : 'Skip'}
-          </button>
         </div>
       </header>
 
@@ -392,13 +400,13 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         </div>
 
         <h1 className="text-balance text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_6px_30px_rgba(0,0,0,0.95)] sm:text-6xl">
-          {lang === 'ar' ? 'أبصِر بالصوت. تعلّم بلا حدود.' : 'See With Sound. Learn Without Limits.'}
+          {lang === 'ar' ? 'تعلّم بلا حواجز. بالصوت والتركيز.' : 'Learn Without Barriers. By Sound & Focus.'}
         </h1>
 
-        <p className="mt-3.5 max-w-xl text-pretty rounded-2xl bg-[#040711]/65 px-5 py-2.5 text-sm leading-relaxed text-slate-200 backdrop-blur-md sm:text-base">
+        <p id="intro-gate-desc" className="mt-3.5 max-w-xl text-pretty rounded-2xl bg-[#040711]/70 px-5 py-2.5 text-sm leading-relaxed text-slate-200 backdrop-blur-md sm:text-base">
           {lang === 'ar'
-            ? 'من التاريخ والطب واللغات إلى العلوم: يحوّل EchoLab أي كتاب PDF أو صورة أو درس إلى صوت عربي/إنجليزي طبيعي، ووضع قراءة مريح لعُسر القراءة، وتحكم صوتي كامل بلا لمس.'
-            : 'From History, Medicine, and Languages to Science: EchoLab turns any PDF, photo, or lesson into natural AR/EN voice, dyslexia-friendly reading, and 100% hands-free control.'}
+            ? 'استوديو ويب مجاني بلا تثبيت ويعمل دون إنترنت للرسوم البيانية والمعادلات بالصوت المكاني، مع أدوات عُسر القراءة والتحكم الصوتي والمسح التلقائي — لدعم التعليم الشامل والمستدام (SDG 4 & 10).'
+            : 'A free, zero-install, offline-ready web studio for STEM graphs & equations in spatial audio, paired with dyslexia reading tools, voice navigation, and single-key switch access (SDG 4 & 10).'}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -417,9 +425,14 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
             className="h-11 gap-2 rounded-xl border-white/25 bg-[#080d1a]/80 px-5 text-sm font-medium text-slate-100 backdrop-blur-md hover:border-cyan-400/50 hover:text-cyan-200"
           >
             <Volume2 className="h-4 w-4 text-cyan-400" />
-            <span>{lang === 'ar' ? 'اسمع التجربة الصوتية' : 'Hear Spatial Sound'}</span>
+            <span>{lang === 'ar' ? 'اسمع تجربة الصوت المكاني' : 'Hear Spatial Sound'}</span>
           </Btn>
         </div>
+        <p className="mt-2.5 text-[11px] text-slate-300/85">
+          {lang === 'ar'
+            ? '🎧 يُفضّل استخدام سماعات الرأس لسماع التوزيع الصوتي المكاني (يمين / يسار).'
+            : '🎧 Headphones recommended for stereo left-to-right spatial audio.'}
+        </p>
       </main>
 
       {/* Bottom Interactive Student Category Pills */}
