@@ -124,11 +124,21 @@ export function VoiceCommander() {
         setTimeout(() => emitAppCommand('quiz-start-or-read'), 80)
         return
       }
+      if (has('podcast', 'echocast', 'بودكاست', 'حوار')) {
+        setMode('study')
+        setLauncherOpen(false)
+        setTimeout(() => emitAppCommand('echocast-play'), 100)
+        return
+      }
       if (has('open ask', 'ask ai', 'open tutor', 'افتح المعلم', 'اسال المعلم', 'المعلم')) {
         setMode('study')
         setLauncherOpen(false)
         emitAppCommand('open-tab', 'ask')
-        announce(lang === 'ar' ? 'تم فتح المعلّم الذكي' : 'Opened Ask AI')
+        if (raw.split(/\s+/).length >= 4) {
+          setTimeout(() => emitAppCommand('spoken-text', raw), 120)
+        } else {
+          announce(lang === 'ar' ? 'تم فتح المعلّم الذكي' : 'Opened Ask AI')
+        }
         return
       }
       if (has('next question', 'next', 'السؤال التالي', 'التالي')) {
@@ -205,7 +215,15 @@ export function VoiceCommander() {
 
       // 6. Reading, Export & Accessibility
       if (has('listen', 'read aloud', 'play', 'continue', 'resume', 'واصل', 'كمل', 'استمر', 'استمع', 'اقرا', 'شغل', 'تشغيل')) {
-        stageApi.current?.togglePlay()
+        if (stageApi.current) {
+          stageApi.current.togglePlay()
+        } else {
+          announce(
+            lang === 'ar'
+              ? 'افتح درساً أولاً بقول: القلب، أو اللغات، أو الفنون'
+              : 'Open a lesson first by saying Heart, Starry Night, or Language Lab',
+          )
+        }
         return
       }
       if (has('simple', 'easy', 'مبسط', 'سهل')) {

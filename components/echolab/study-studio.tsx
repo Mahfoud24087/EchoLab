@@ -27,6 +27,7 @@ import type { DiagramRegion } from '@/lib/echolab/diagrams'
 import { speak, stopSpeaking } from '@/lib/echolab/speech'
 import { buildLocalStudyFallback, type StudyCategory, type StudyMaterial } from '@/lib/echolab/study-presets'
 import { cn } from '@/lib/utils'
+import { EchoCastPlayer } from './echocast-player'
 import { StageShell, HudChip } from './stage-shell'
 import { useStore } from './store'
 import { Btn, Segmented } from './ui'
@@ -793,6 +794,8 @@ export function StudyStudio() {
             </p>
           )}
         </div>
+
+        <EchoCastPlayer material={material} />
 
         {hasVisual && (
           <StageShell

@@ -29,9 +29,9 @@ async function synthesize(text: string, voice: string): Promise<Buffer> {
 }
 
 export async function POST(req: Request) {
-  let body: { text?: unknown; lang?: unknown }
+  let body: { text?: unknown; lang?: unknown; speaker?: unknown }
   try {
-    body = (await req.json()) as { text?: unknown; lang?: unknown }
+    body = (await req.json()) as { text?: unknown; lang?: unknown; speaker?: unknown }
   } catch {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 })
   }
@@ -41,7 +41,14 @@ export async function POST(req: Request) {
 
   const text = raw.slice(0, 1200)
   const isArabic = body.lang === 'ar' || ARABIC_RE.test(text)
-  const voices = isArabic ? ['ar-SA-ZariyahNeural', 'ar-SA-HamedNeural'] : ['en-US-AriaNeural', 'en-US-GuyNeural']
+  const isExpert = body.speaker === 'expert'
+  const voices = isArabic
+    ? isExpert
+      ? ['ar-SA-HamedNeural', 'ar-SA-ZariyahNeural']
+      : ['ar-SA-ZariyahNeural', 'ar-SA-HamedNeural']
+    : isExpert
+      ? ['en-US-GuyNeural', 'en-US-AriaNeural']
+      : ['en-US-AriaNeural', 'en-US-GuyNeural']
 
   for (const voice of voices) {
     try {
