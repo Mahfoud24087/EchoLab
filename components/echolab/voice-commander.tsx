@@ -165,17 +165,19 @@ export function VoiceCommander() {
         )
         return
       }
-      if (has('open ask', 'ask ai', 'open tutor', 'افتح المعلم', 'اسال المعلم', 'اسال الذكاء', 'المعلم')) {
+      if (has('open ask', 'ask ai', 'open tutor', 'افتح المعلم', 'اسال المعلم', 'اسال الذكاء')) {
         setMode('study')
         setLauncherOpen(false)
+        stopSpeaking()
+        window.dispatchEvent(new CustomEvent('echolab:stop-echocast'))
         emitAppCommand('open-tab', 'ask')
         const stripped = raw
-          .replace(/^(open\s+ask|ask\s+ai|open\s+tutor|افتح\s+المعلم|اس[أإآ]?ل\s+المعلم|اس[أإآ]?ل\s+الذكاء|المعلم)\s*/i, '')
+          .replace(/^(open\s+ask|ask\s+ai|open\s+tutor|افتح\s+المعلم|اس[أإآ]?ل\s+المعلم|اس[أإآ]?ل\s+الذكاء)\s*/i, '')
           .trim()
         if (stripped.split(/\s+/).filter(Boolean).length >= 2) {
           setTimeout(() => emitAppCommand('spoken-text', stripped), 120)
         } else {
-          announce(lang === 'ar' ? 'المعلّم الذكي جاهز. تفضّل بسؤالك الآن.' : 'Ask AI is ready. Speak your question now.')
+          announce(lang === 'ar' ? 'تم فتح المعلّم الذكي. اكتب أو قل: اسأل المعلم متبوعاً بسؤالك.' : 'Opened Ask AI. Type or say Ask AI followed by your question.')
         }
         return
       }

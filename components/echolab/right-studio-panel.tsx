@@ -208,11 +208,19 @@ export function RightStudioPanel() {
   }
   chooseRef.current = chooseQuizOption
   nextRef.current = () => {
-    if (qIdx + 1 >= quizItems.length) setCompleted(true)
-    else {
-      setQIdx((i) => i + 1)
+    if (qIdx + 1 >= quizItems.length) {
+      setCompleted(true)
+      announce(`${t.quizComplete}. ${t.quizScore}: ${score} / ${quizItems.length}`)
+    } else {
+      const nextIdx = qIdx + 1
+      setQIdx(nextIdx)
       setPicked(null)
       setHeardText(null)
+      const nq = quizItems[nextIdx]
+      if (nq) {
+        const opts = nq.options.map((o, i) => `${['A', 'B', 'C', 'D'][i]}: ${o[lang]}`).join('. ')
+        void speak(`${nq.prompt[lang]}. ${opts}`, lang, { rate: speechRate })
+      }
     }
   }
 
