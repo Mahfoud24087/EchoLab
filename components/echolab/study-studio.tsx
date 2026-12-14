@@ -187,6 +187,8 @@ export function StudyStudio() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [listening, setListening] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const materialRef = useRef(material)
+  materialRef.current = material
   const attachBtnRef = useRef<HTMLButtonElement>(null)
   const recRef = useRef<Rec | null>(null)
   const handleLearnRef = useRef<() => Promise<void>>(null)
@@ -208,6 +210,17 @@ export function StudyStudio() {
       }
       if (detail.cmd === 'set-level' && (detail.payload === 'simple' || detail.payload === 'detailed')) {
         setLevel(detail.payload)
+        const text =
+          detail.payload === 'simple' ? materialRef.current.simpleSummary[lang] : materialRef.current.detailedSummary[lang]
+        void speak(`${materialRef.current.title[lang]}. ${text}`, lang, { rate: speechRate })
+      }
+      if (detail.cmd === 'go-key-terms') {
+        const el = document.getElementById('key-terms-section')
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        const termsText = materialRef.current.keyTerms
+          .map((kt) => `${kt.term[lang]}: ${kt.definition[lang]}`)
+          .join('. ')
+        if (termsText) void speak(termsText, lang, { rate: speechRate })
       }
       if (detail.cmd === 'spoken-text' && launcherOpen && typeof detail.payload === 'string') {
         setInputText(detail.payload)
@@ -878,7 +891,7 @@ export function StudyStudio() {
         )}
 
         {material.keyTerms.length > 0 && (
-          <div className="flex flex-col gap-2">
+          <div id="key-terms-section" className="flex flex-col gap-2">
             <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t.glossary}</h3>
             <div className="grid gap-2 sm:grid-cols-2">
               {material.keyTerms.map((item, i) => (

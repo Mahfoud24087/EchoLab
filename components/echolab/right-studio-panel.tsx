@@ -80,6 +80,7 @@ export function RightStudioPanel() {
   const regenRef = useRef<() => Promise<void>>(null)
   const readQuizRef = useRef<() => void>(null)
   const restartQuizRef = useRef<() => void>(null)
+  const voiceQuizRef = useRef<() => void>(null)
   const quizCountRef = useRef(0)
   quizCountRef.current = quizItems.length
 
@@ -110,7 +111,16 @@ export function RightStudioPanel() {
         if (quizCountRef.current === 0) void regenRef.current?.()
         else readQuizRef.current?.()
       }
-      if (d.cmd === 'spoken-text' && tab === 'ask' && typeof d.payload === 'string') {
+      if (d.cmd === 'quiz-voice-answer') {
+        setTab('quiz')
+        setTimeout(() => voiceQuizRef.current?.(), 80)
+      }
+      if (d.cmd === 'quiz-stop') {
+        stopSpeaking()
+        setTab('ask')
+      }
+      if (d.cmd === 'spoken-text' && typeof d.payload === 'string') {
+        setTab('ask')
         void askRef.current?.(d.payload)
       }
     }
@@ -272,6 +282,7 @@ export function RightStudioPanel() {
     setListeningQuiz(true)
     rec.start()
   }
+  voiceQuizRef.current = startQuizVoice
 
   const generateNewQuiz = async () => {
     if (generatingQuiz) return

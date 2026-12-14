@@ -64,9 +64,17 @@ export function VoiceCommander() {
       const has = (...words: string[]) => words.some((w) => s.includes(normalizeVoice(w)))
 
       // 1. ALWAYS allow Stop / Pause / Close even while the app is speaking!
-      if (has('stop voice', 'stop reading', 'stop', 'quiet', 'pause', 'توقف', 'اوقف', 'ايقاف', 'اسكت', 'بس')) {
+      if (has('stop quiz', 'close quiz', 'exit quiz', 'اوقف الاختبار', 'اغلق الاختبار', 'انهي الاختبار')) {
         setLastCmd(raw)
         stopSpeaking()
+        window.dispatchEvent(new CustomEvent('echolab:stop-echocast'))
+        emitAppCommand('quiz-stop')
+        return
+      }
+      if (has('stop voice', 'stop reading', 'stop ai', 'stop podcast', 'stop bodcast', 'stop', 'quiet', 'pause', 'توقف', 'اوقف', 'ايقاف', 'اسكت', 'بس')) {
+        setLastCmd(raw)
+        stopSpeaking()
+        window.dispatchEvent(new CustomEvent('echolab:stop-echocast'))
         if (stageApi.current && speakingRef.current) return
         stageApi.current?.togglePlay()
         return
@@ -124,17 +132,30 @@ export function VoiceCommander() {
         setTimeout(() => emitAppCommand('quiz-start-or-read'), 80)
         return
       }
-      if (has('podcast', 'echocast', 'بودكاست', 'حوار')) {
+      if (has('podcast', 'bodcast', 'echocast', 'بودكاست', 'حوار')) {
         setMode('study')
         setLauncherOpen(false)
         setTimeout(() => emitAppCommand('echocast-play'), 100)
+        return
+      }
+      if (has('key terms', 'vocabulary', 'vocab', 'المصطلحات', 'المفردات')) {
+        setMode('study')
+        setLauncherOpen(false)
+        setTimeout(() => emitAppCommand('go-key-terms'), 100)
+        return
+      }
+      if (has('answer by voice', 'voice answer', 'اجب بالصوت', 'الاجابه بالصوت', 'جاوب بالصوت')) {
+        setMode('study')
+        setLauncherOpen(false)
+        emitAppCommand('open-tab', 'quiz')
+        setTimeout(() => emitAppCommand('quiz-voice-answer'), 100)
         return
       }
       if (has('open ask', 'ask ai', 'open tutor', 'افتح المعلم', 'اسال المعلم', 'المعلم')) {
         setMode('study')
         setLauncherOpen(false)
         emitAppCommand('open-tab', 'ask')
-        if (raw.split(/\s+/).length >= 4) {
+        if (raw.split(/\s+/).length >= 3) {
           setTimeout(() => emitAppCommand('spoken-text', raw), 120)
         } else {
           announce(lang === 'ar' ? 'تم فتح المعلّم الذكي' : 'Opened Ask AI')
@@ -214,7 +235,7 @@ export function VoiceCommander() {
       }
 
       // 6. Reading, Export & Accessibility
-      if (has('listen', 'read aloud', 'play', 'continue', 'resume', 'واصل', 'كمل', 'استمر', 'استمع', 'اقرا', 'شغل', 'تشغيل')) {
+      if (has('start the lesson', 'start lesson', 'listen', 'read aloud', 'read lesson', 'play', 'continue', 'resume', 'ابدا الدرس', 'اقرا الدرس', 'واصل', 'كمل', 'استمر', 'استمع', 'اقرا', 'شغل', 'تشغيل')) {
         if (stageApi.current) {
           stageApi.current.togglePlay()
         } else {
@@ -226,14 +247,16 @@ export function VoiceCommander() {
         }
         return
       }
-      if (has('simple', 'easy', 'مبسط', 'سهل')) {
-        emitAppCommand('set-level', 'simple')
-        announce(lang === 'ar' ? 'الوضع المبسّط' : 'Simple mode')
+      if (has('explain simple', 'simple', 'easy', 'اشرح ببساطه', 'مبسط', 'سهل')) {
+        setMode('study')
+        setLauncherOpen(false)
+        setTimeout(() => emitAppCommand('set-level', 'simple'), 80)
         return
       }
-      if (has('detailed', 'university', 'مفصل', 'جامعي')) {
-        emitAppCommand('set-level', 'detailed')
-        announce(lang === 'ar' ? 'الوضع المفصّل' : 'Detailed mode')
+      if (has('explain detailed', 'detailed', 'university', 'شرح جامعي', 'مفصل', 'جامعي')) {
+        setMode('study')
+        setLauncherOpen(false)
+        setTimeout(() => emitAppCommand('set-level', 'detailed'), 80)
         return
       }
       if (has('export', 'tactile', 'تصدير', 'لمسي')) {
