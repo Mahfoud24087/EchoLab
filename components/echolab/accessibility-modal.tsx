@@ -1,0 +1,253 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { Eye, KeyRound, RotateCcw, SlidersHorizontal, Volume2, Wind, X } from 'lucide-react'
+import type { Timbre } from '@/lib/echolab/audio-engine'
+import { Btn, Field, inputClass, Segmented } from './ui'
+import { useStore, type MotionPref, type TextScale, type Theme, type Verbosity } from './store'
+
+export function AccessibilityModal() {
+  const {
+    t,
+    a11yOpen,
+    setA11yOpen,
+    theme,
+    setTheme,
+    dyslexia,
+    setDyslexia,
+    textScale,
+    setTextScale,
+    motion,
+    setMotion,
+    timbre,
+    setTimbre,
+    pentatonic,
+    setPentatonic,
+    speechRate,
+    setSpeechRate,
+    verbosity,
+    setVerbosity,
+    resetAccessibility,
+    geminiKey,
+    geminiModel,
+    setGeminiConfig,
+  } = useStore()
+
+  const ref = useRef<HTMLDialogElement>(null)
+  const [keyDraft, setKeyDraft] = useState(geminiKey)
+  const [modelDraft, setModelDraft] = useState(geminiModel)
+
+  useEffect(() => {
+    setKeyDraft(geminiKey)
+    setModelDraft(geminiModel)
+  }, [geminiKey, geminiModel, a11yOpen])
+
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (a11yOpen && !d.open) d.showModal()
+    if (!a11yOpen && d.open) d.close()
+  }, [a11yOpen])
+
+  const closeAndSave = () => {
+    setGeminiConfig(keyDraft, modelDraft)
+    setA11yOpen(false)
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={() => setA11yOpen(false)}
+      aria-labelledby="a11y-modal-title"
+      className="m-auto max-h-[90dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-xl border border-border bg-card p-0 text-foreground backdrop:bg-curtain/75"
+    >
+      <div className="flex flex-col gap-4 p-5">
+        <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+          <h2 id="a11y-modal-title" className="flex items-center gap-2 text-lg font-semibold">
+            <SlidersHorizontal className="size-5 text-primary" aria-hidden="true" />
+            {t.a11yTitle}
+          </h2>
+          <Btn size="sm" variant="ghost" aria-label={t.close} onClick={closeAndSave}>
+            <X aria-hidden="true" />
+          </Btn>
+        </div>
+
+        {/* Visual & Reading */}
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-background/60 p-4">
+          <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <Eye className="size-4 text-primary" aria-hidden="true" />
+            {t.a11yVisual}
+          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{t.theme}</span>
+            <Segmented<Theme>
+              label={t.theme}
+              value={theme}
+              onChange={setTheme}
+              options={[
+                { value: 'studio', label: t.themeStudio },
+                { value: 'contrast', label: t.themeContrast },
+                { value: 'light', label: t.themeLight },
+              ]}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{t.textScale}</span>
+            <Segmented<TextScale>
+              label={t.textScale}
+              value={textScale}
+              onChange={setTextScale}
+              options={[
+                { value: 100, label: '100%' },
+                { value: 115, label: '115%' },
+                { value: 130, label: '130%' },
+              ]}
+            />
+          </div>
+          <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-border bg-card p-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">{t.dyslexiaMode}</span>
+              <span className="text-xs text-muted-foreground">{t.dyslexiaHint}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={dyslexia}
+              onChange={(e) => setDyslexia(e.target.checked)}
+              className="mt-1 size-4 accent-primary"
+            />
+          </label>
+        </section>
+
+        {/* Motion */}
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-background/60 p-4">
+          <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <Wind className="size-4 text-accent" aria-hidden="true" />
+            {t.a11yMotion}
+          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{t.a11yMotion}</span>
+            <Segmented<MotionPref>
+              label={t.a11yMotion}
+              value={motion}
+              onChange={setMotion}
+              options={[
+                { value: 'system', label: t.motionMatch },
+                { value: 'reduce', label: t.motionReduce },
+              ]}
+            />
+          </div>
+        </section>
+
+        {/* Audio & Speech */}
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-background/60 p-4">
+          <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <Volume2 className="size-4 text-primary" aria-hidden="true" />
+            {t.a11yAudio}
+          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{t.timbre}</span>
+            <Segmented<Timbre>
+              label={t.timbre}
+              value={timbre}
+              onChange={setTimbre}
+              options={[
+                { value: 'triangle', label: t.timbreTriangle },
+                { value: 'sine', label: t.timbreSine },
+                { value: 'bell', label: t.timbreBell },
+              ]}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{t.scale}</span>
+            <Segmented
+              label={t.scale}
+              value={pentatonic ? 'p' : 'c'}
+              onChange={(v) => setPentatonic(v === 'p')}
+              options={[
+                { value: 'c', label: t.scaleContinuous },
+                { value: 'p', label: t.scalePentatonic },
+              ]}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{t.speechRate}</span>
+            <Segmented<number>
+              label={t.speechRate}
+              value={speechRate}
+              onChange={setSpeechRate}
+              options={[
+                { value: 0.85, label: '0.85×' },
+                { value: 1.05, label: '1×' },
+                { value: 1.25, label: '1.25×' },
+                { value: 1.4, label: '1.4×' },
+              ]}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{t.verbosity}</span>
+            <Segmented<Verbosity>
+              label={t.verbosity}
+              value={verbosity}
+              onChange={setVerbosity}
+              options={[
+                { value: 'concise', label: t.verbosityConcise },
+                { value: 'detailed', label: t.verbosityDetailed },
+              ]}
+            />
+          </div>
+        </section>
+
+        {/* AI Tutor & Vision Key */}
+        <section className="flex flex-col gap-3 rounded-xl border border-border bg-background/60 p-4">
+          <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <KeyRound className="size-4 text-primary" aria-hidden="true" />
+            {t.aiSettings}
+          </h3>
+          <Field label={t.geminiKey} htmlFor="a11y-gemini-key" hint={t.aiTutorKeyHint}>
+            <input
+              id="a11y-gemini-key"
+              type="password"
+              autoComplete="off"
+              dir="ltr"
+              className={inputClass}
+              value={keyDraft}
+              onChange={(e) => setKeyDraft(e.target.value)}
+              placeholder="AIza…"
+            />
+          </Field>
+          <Field label="Gemini Model" htmlFor="a11y-gemini-model">
+            <input
+              id="a11y-gemini-model"
+              dir="ltr"
+              className={inputClass}
+              value={modelDraft}
+              onChange={(e) => setModelDraft(e.target.value)}
+            />
+          </Field>
+        </section>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <Btn onClick={resetAccessibility}>
+            <RotateCcw aria-hidden="true" />
+            {t.resetDefaults}
+          </Btn>
+          <div className="flex gap-2">
+            {keyDraft && (
+              <Btn
+                onClick={() => {
+                  setKeyDraft('')
+                  setGeminiConfig('', modelDraft)
+                }}
+              >
+                {t.clear}
+              </Btn>
+            )}
+            <Btn variant="primary" onClick={closeAndSave}>
+              {t.done}
+            </Btn>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  )
+}

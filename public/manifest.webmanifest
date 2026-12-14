@@ -1,0 +1,26 @@
+{
+  "name": "EchoLab — Spatial Audio STEM Explorer",
+  "short_name": "EchoLab",
+  "description": "Explore equations, data charts, STEM diagrams and audio quizzes through 3D spatial audio, speech and keyboard navigation.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-dark-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
