@@ -144,21 +144,40 @@ export function VoiceCommander() {
         setTimeout(() => emitAppCommand('go-key-terms'), 100)
         return
       }
-      if (has('answer by voice', 'voice answer', 'اجب بالصوت', 'الاجابه بالصوت', 'جاوب بالصوت')) {
+      if (
+        has(
+          'answer by voice',
+          'voice answer',
+          'اجب بالصوت',
+          'الاجابه بالصوت',
+          'اجابه بالصوت',
+          'الاجابه الصوتيه',
+          'اجابه صوتيه',
+          'جاوب بالصوت',
+          'جواب بالصوت',
+        )
+      ) {
         setMode('study')
         setLauncherOpen(false)
         emitAppCommand('open-tab', 'quiz')
-        setTimeout(() => emitAppCommand('quiz-voice-answer'), 100)
+        announce(
+          lang === 'ar'
+            ? 'الميكروفون جاهز للاختبار. قل أ أو ب أو ج أو د أو الأول أو الثاني للإجابة.'
+            : 'Quiz voice ready. Say A, B, C, or D to answer.',
+        )
         return
       }
-      if (has('open ask', 'ask ai', 'open tutor', 'افتح المعلم', 'اسال المعلم', 'المعلم')) {
+      if (has('open ask', 'ask ai', 'open tutor', 'افتح المعلم', 'اسال المعلم', 'اسال الذكاء', 'المعلم')) {
         setMode('study')
         setLauncherOpen(false)
         emitAppCommand('open-tab', 'ask')
-        if (raw.split(/\s+/).length >= 3) {
-          setTimeout(() => emitAppCommand('spoken-text', raw), 120)
+        const stripped = raw
+          .replace(/^(open\s+ask|ask\s+ai|open\s+tutor|افتح\s+المعلم|اس[أإآ]?ل\s+المعلم|اس[أإآ]?ل\s+الذكاء|المعلم)\s*/i, '')
+          .trim()
+        if (stripped.split(/\s+/).filter(Boolean).length >= 2) {
+          setTimeout(() => emitAppCommand('spoken-text', stripped), 120)
         } else {
-          announce(lang === 'ar' ? 'تم فتح المعلّم الذكي' : 'Opened Ask AI')
+          announce(lang === 'ar' ? 'المعلّم الذكي جاهز. تفضّل بسؤالك الآن.' : 'Ask AI is ready. Speak your question now.')
         }
         return
       }
@@ -166,21 +185,18 @@ export function VoiceCommander() {
         emitAppCommand('quiz-next')
         return
       }
-      if (has('answer a', 'option a', 'اختر ا', 'الجواب ا', 'الخيار ا')) {
-        emitAppCommand('quiz-answer', 0)
-        return
-      }
-      if (has('answer b', 'option b', 'اختر ب', 'الجواب ب', 'الخيار ب')) {
-        emitAppCommand('quiz-answer', 1)
-        return
-      }
-      if (has('answer c', 'option c', 'اختر ج', 'الجواب ج', 'الخيار ج')) {
-        emitAppCommand('quiz-answer', 2)
-        return
-      }
-      if (has('answer d', 'option d', 'اختر د', 'الجواب د', 'الخيار د')) {
-        emitAppCommand('quiz-answer', 3)
-        return
+      const words = s.split(/\s+/)
+      const exactAnswerMap: [string[], number][] = [
+        [['a', 'ay', '1', 'one', 'first', 'option a', 'answer a', 'ا', 'الف', 'ايه', 'اي', 'الاول', 'الاولي', 'واحد', 'خيار ا', 'اختر ا', 'الجواب ا', 'اجابه ا'], 0],
+        [['b', 'be', 'bee', '2', 'two', 'second', 'option b', 'answer b', 'ب', 'باء', 'بي', 'الثاني', 'الثانيه', 'التاني', 'اثنين', 'اتنين', 'خيار ب', 'اختر ب', 'الجواب ب', 'اجابه ب'], 1],
+        [['c', 'see', 'sea', '3', 'three', 'third', 'option c', 'answer c', 'ج', 'جيم', 'سي', 'الثالث', 'الثالثه', 'التالت', 'ثلاثه', 'تلاته', 'خيار ج', 'اختر ج', 'الجواب ج', 'اجابه ج'], 2],
+        [['d', 'dee', '4', 'four', 'fourth', 'option d', 'answer d', 'د', 'دال', 'دي', 'الرابع', 'الرابعه', 'اربعه', 'خيار د', 'اختر د', 'الجواب د', 'اجابه د'], 3],
+      ]
+      for (const [keys, ansIdx] of exactAnswerMap) {
+        if (keys.some((k) => s === k || (k.length >= 2 && words.includes(k)) || (k.includes(' ') && s.includes(k)))) {
+          emitAppCommand('quiz-answer', ansIdx)
+          return
+        }
       }
 
       // 4. Launcher & File actions
