@@ -76,6 +76,7 @@ export function RightStudioPanel() {
 
   const askRef = useRef<(s: string) => Promise<void>>(null)
   const chooseRef = useRef<(idx: number) => Promise<void>>(null)
+  const matchQuizTextRef = useRef<(raw: string) => void>(null)
   const nextRef = useRef<() => void>(null)
   const regenRef = useRef<() => Promise<void>>(null)
   const readQuizRef = useRef<() => void>(null)
@@ -99,6 +100,9 @@ export function RightStudioPanel() {
         setTab('quiz')
         scrollPanel()
         void chooseRef.current?.(d.payload)
+      }
+      if (d.cmd === 'quiz-match-text' && typeof d.payload === 'string') {
+        matchQuizTextRef.current?.(d.payload)
       }
       if (d.cmd === 'quiz-next') {
         scrollPanel()
@@ -223,6 +227,34 @@ export function RightStudioPanel() {
     announce(`${ok ? t.quizCorrect : t.quizIncorrect} ${activeQ.explanation[lang]}`)
   }
   chooseRef.current = chooseQuizOption
+  matchQuizTextRef.current = (raw: string) => {
+    if (tab !== 'quiz' || !activeQ || picked !== null) return
+    const tokens = raw
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/[.,!?،؛:"'()[\]{}]/g, ' ')
+      .split(/\s+/)
+      .filter((tok) => tok.length >= 3)
+    if (tokens.length === 0) return
+    let bestIdx = -1
+    let bestHits = 0
+    activeQ.options.forEach((opt, oi) => {
+      const txt = `${opt.ar} ${opt.en}`
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+      const hits = tokens.filter((tok) => txt.includes(tok)).length
+      if (hits > bestHits) {
+        bestHits = hits
+        bestIdx = oi
+      }
+    })
+    if (bestIdx >= 0 && bestHits >= 1) {
+      setHeardText(raw)
+      void chooseQuizOption(bestIdx)
+    }
+  }
   nextRef.current = () => {
     if (qIdx + 1 >= quizItems.length) {
       setCompleted(true)

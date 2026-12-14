@@ -308,8 +308,9 @@ export function VoiceCommander() {
         return
       }
 
-      // 7. Only forward to Ask AI if explicitly prefixed, or to launcher textarea if on launcher
+      // 7. Forward unmatched speech to launcher textarea OR active quiz option text matcher
       emitAppCommand('spoken-text-launcher-only', raw)
+      emitAppCommand('quiz-match-text', raw)
       announce(
         lang === 'ar'
           ? `سمعت "${raw}". قل أمراً مثل: افتح الاختبار، بودكاست، أو اسأل المعلم...`
