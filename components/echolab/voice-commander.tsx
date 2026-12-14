@@ -54,8 +54,7 @@ export function VoiceCommander() {
   const activeRef = useRef(false)
   activeRef.current = active
   const recRef = useRef<Rec | null>(null)
-  const speakingRef = useRef(isSpeaking)
-  speakingRef.current = isSpeaking
+  const [voiceErr, setVoiceErr] = useState<string | null>(null)
 
   const handleTranscript = useCallback(
     (raw: string) => {
@@ -63,7 +62,7 @@ export function VoiceCommander() {
       if (!s) return
       const has = (...words: string[]) => words.some((w) => s.includes(normalizeVoice(w)))
 
-      // 1. ALWAYS allow Stop / Pause / Close even while the app is speaking!
+      // 1. Stop / Pause / Close always works immediately
       if (has('stop quiz', 'close quiz', 'exit quiz', 'اوقف الاختبار', 'اغلق الاختبار', 'انهي الاختبار')) {
         setLastCmd(raw)
         stopSpeaking()
@@ -75,13 +74,11 @@ export function VoiceCommander() {
         setLastCmd(raw)
         stopSpeaking()
         window.dispatchEvent(new CustomEvent('echolab:stop-echocast'))
-        if (stageApi.current && speakingRef.current) return
+        if (stageApi.current && isSpeaking) return
         stageApi.current?.togglePlay()
         return
       }
 
-      // Ignore app's own voice bleed for non-stop commands while speaking
-      if (speakingRef.current) return
       setLastCmd(raw)
       recordVoiceCommand()
 
@@ -327,13 +324,25 @@ export function VoiceCommander() {
     ],
   )
 
+  const handleTranscriptRef = useRef(handleTranscript)
+  handleTranscriptRef.current = handleTranscript
+
   const startLoop = useCallback(() => {
     const W = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }
     const Ctor = W.SpeechRecognition ?? W.webkitSpeechRecognition
     if (!Ctor) {
-      announce(t.micUnsupported)
+      const msg = lang === 'ar' ? 'المتصفح لا يدعم التعرّف الصوتي. استخدم Chrome أو Edge.' : t.micUnsupported
+      setVoiceErr(msg)
+      announce(msg, { speak: false })
+      activeRef.current = false
       setActive(false)
       return
+    }
+    setVoiceErr(null)
+    try {
+      recRef.current?.stop()
+    } catch {
+      /* ignore */
     }
     const rec = new Ctor()
     rec.continuous = true
@@ -341,24 +350,35 @@ export function VoiceCommander() {
     rec.lang = lang === 'ar' ? 'ar-SA' : 'en-US'
     rec.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) handleTranscript(e.results[i][0].transcript)
+        if (e.results[i].isFinal) handleTranscriptRef.current(e.results[i][0].transcript)
       }
     }
     rec.onend = () => {
       if (activeRef.current) {
         setTimeout(() => {
-          if (activeRef.current) {
-            try {
-              rec.start()
-            } catch {
-              /* ignore */
-            }
-          }
+          if (activeRef.current) startLoop()
         }, 250)
       }
     }
-    rec.onerror = () => {
-      /* handled by onend if still active */
+    ;(rec as unknown as { onerror: (ev: { error?: string }) => void }).onerror = (ev) => {
+      const err = ev?.error ?? ''
+      if (err === 'no-speech' || err === 'aborted') return
+      const msg =
+        err === 'not-allowed' || err === 'service-not-allowed'
+          ? lang === 'ar'
+            ? 'تم رفض إذن الميكروفون أو حظر المتصفح خدمة الصوت (استخدم Chrome أو Edge).'
+            : 'Microphone blocked or Speech API disabled (use Chrome or Edge).'
+          : err === 'network'
+            ? lang === 'ar'
+              ? 'تعذّر اتصال التعرّف الصوتي (متصفح Brave يحظر خدمة الصوت — استخدم Chrome أو Edge).'
+              : 'Speech service network error (Brave blocks Web Speech — use Chrome or Edge).'
+            : lang === 'ar'
+              ? `خطأ في الميكروفون: ${err}`
+              : `Mic error: ${err}`
+      setVoiceErr(msg)
+      announce(msg, { speak: false })
+      activeRef.current = false
+      setActive(false)
     }
     recRef.current = rec
     try {
@@ -366,7 +386,7 @@ export function VoiceCommander() {
     } catch {
       /* ignore */
     }
-  }, [announce, handleTranscript, lang, t.micUnsupported])
+  }, [announce, lang, t.micUnsupported])
 
   const toggle = useCallback(() => {
     if (activeRef.current) {
@@ -377,14 +397,17 @@ export function VoiceCommander() {
       } catch {
         /* ignore */
       }
-      announce(t.voiceControlOff)
+      announce(t.voiceControlOff, { speak: false })
     } else {
       activeRef.current = true
       setActive(true)
       startLoop()
-      announce(t.voiceControlOn)
+      announce(t.voiceControlOn, { speak: false })
     }
   }, [announce, startLoop, t.voiceControlOff, t.voiceControlOn])
+
+  const toggleRef = useRef(toggle)
+  toggleRef.current = toggle
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -393,27 +416,33 @@ export function VoiceCommander() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       if (e.key.toLowerCase() === 'v' && !e.shiftKey) {
         e.preventDefault()
-        toggle()
+        toggleRef.current()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
+      activeRef.current = false
       try {
         recRef.current?.stop()
       } catch {
         /* ignore */
       }
     }
-  }, [toggle])
+  }, [])
 
   return (
     <div className="flex items-center gap-1.5">
-      <Btn size="sm" variant={active ? 'primary' : 'outline'} aria-pressed={active} onClick={toggle} title={lastCmd ?? t.voiceControl}>
+      <Btn size="sm" variant={active ? 'primary' : 'outline'} aria-pressed={active} onClick={toggle} title={voiceErr ?? lastCmd ?? t.voiceControl}>
         {active ? <Mic className="animate-pulse" aria-hidden="true" /> : <MicOff aria-hidden="true" />}
         <span className="hidden lg:inline">{t.voiceControl}</span>
       </Btn>
-      {active && lastCmd && (
+      {voiceErr && (
+        <span role="alert" className="max-w-52 truncate rounded-md border border-destructive/50 bg-destructive/10 px-2 py-1 text-[11px] text-destructive" title={voiceErr}>
+          {voiceErr}
+        </span>
+      )}
+      {!voiceErr && active && lastCmd && (
         <span className="hidden max-w-32 truncate rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[11px] text-primary xl:inline" title={lastCmd}>
           {lastCmd}
         </span>
