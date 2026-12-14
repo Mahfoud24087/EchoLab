@@ -38,7 +38,7 @@ function FormattedAnswer({ text }: { text: string }) {
 }
 
 export function RightStudioPanel() {
-  const { t, lang, material, geminiKey, geminiModel, speechRate, announce, unlockAudio } = useStore()
+  const { t, lang, material, geminiKey, geminiModel, speechRate, announce, unlockAudio, recordQuiz } = useStore()
   const snapshot = useSnapshot()
   const [tab, setTab] = useState<'ask' | 'quiz'>('ask')
 
@@ -191,6 +191,7 @@ export function RightStudioPanel() {
     setPicked(optIdx)
     const ok = optIdx === activeQ.correctIndex
     if (ok) setScore((s) => s + 1)
+    recordQuiz(ok)
     getAudioEngine().feedback(ok)
     announce(`${ok ? t.quizCorrect : t.quizIncorrect} ${activeQ.explanation[lang]}`)
   }

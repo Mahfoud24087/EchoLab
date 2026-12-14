@@ -43,6 +43,7 @@ export function VoiceCommander() {
     setA11yOpen,
     setExportOpen,
     setSpeechMuted,
+    recordVoiceCommand,
     isSpeaking,
     announce,
     stageApi,
@@ -74,6 +75,7 @@ export function VoiceCommander() {
       // Ignore app's own voice bleed for non-stop commands while speaking
       if (speakingRef.current) return
       setLastCmd(raw)
+      recordVoiceCommand()
 
       // 2. Scrolling (hands-free page navigation)
       if (has('scroll down', 'page down', 'انزل', 'للاسفل', 'تحت', 'اسفل')) {

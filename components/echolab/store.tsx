@@ -80,6 +80,19 @@ interface Store {
   // accessibility & AI config
   dyslexia: boolean
   setDyslexia: (d: boolean) => void
+  readingRuler: boolean
+  setReadingRuler: (r: boolean) => void
+  switchScan: boolean
+  setSwitchScan: (s: boolean) => void
+  progress: {
+    lessonsStudied: number
+    quizzesAnswered: number
+    quizzesCorrect: number
+    voiceCommandsUsed: number
+  }
+  recordLesson: () => void
+  recordQuiz: (correct: boolean) => void
+  recordVoiceCommand: () => void
   textScale: TextScale
   setTextScale: (s: TextScale) => void
   motion: MotionPref
@@ -169,6 +182,14 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
   const [liveMessage, setLiveMessage] = useState('')
 
   const [dyslexia, setDyslexia] = useState(false)
+  const [readingRuler, setReadingRuler] = useState(false)
+  const [switchScan, setSwitchScan] = useState(false)
+  const [progress, setProgress] = useState({
+    lessonsStudied: 0,
+    quizzesAnswered: 0,
+    quizzesCorrect: 0,
+    voiceCommandsUsed: 0,
+  })
   const [textScale, setTextScale] = useState<TextScale>(100)
   const [motion, setMotion] = useState<MotionPref>('system')
   const [timbre, setTimbreState] = useState<Timbre>('triangle')
@@ -200,6 +221,8 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
       if (['studio', 'contrast', 'light'].includes(saved.theme)) setThemeState(saved.theme)
       if (typeof saved.pentatonic === 'boolean') setPentatonic(saved.pentatonic)
       if (typeof saved.dyslexia === 'boolean') setDyslexia(saved.dyslexia)
+      if (typeof saved.readingRuler === 'boolean') setReadingRuler(saved.readingRuler)
+      if (typeof saved.switchScan === 'boolean') setSwitchScan(saved.switchScan)
       if ([100, 115, 130].includes(saved.textScale)) setTextScale(saved.textScale)
       if (saved.motion === 'system' || saved.motion === 'reduce') setMotion(saved.motion)
       if (['sine', 'triangle', 'bell'].includes(saved.timbre)) {
@@ -210,6 +233,17 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
         setSpeechRate(Math.min(1.5, Math.max(0.75, saved.speechRate)))
       }
       if (saved.verbosity === 'concise' || saved.verbosity === 'detailed') setVerbosity(saved.verbosity)
+    } catch {
+      /* ignore */
+    }
+    try {
+      const p = JSON.parse(localStorage.getItem('echolab:progress') ?? '{}')
+      setProgress({
+        lessonsStudied: Number(p.lessonsStudied) || 0,
+        quizzesAnswered: Number(p.quizzesAnswered) || 0,
+        quizzesCorrect: Number(p.quizzesCorrect) || 0,
+        voiceCommandsUsed: Number(p.voiceCommandsUsed) || 0,
+      })
     } catch {
       /* ignore */
     }
@@ -240,9 +274,21 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
     html.dataset.motion = motion
     localStorage.setItem(
       'echolab:prefs',
-      JSON.stringify({ lang, theme, pentatonic, dyslexia, textScale, motion, timbre, speechRate, verbosity }),
+      JSON.stringify({
+        lang,
+        theme,
+        pentatonic,
+        dyslexia,
+        readingRuler,
+        switchScan,
+        textScale,
+        motion,
+        timbre,
+        speechRate,
+        verbosity,
+      }),
     )
-  }, [theme, lang, pentatonic, dyslexia, textScale, motion, timbre, speechRate, verbosity])
+  }, [theme, lang, pentatonic, dyslexia, readingRuler, switchScan, textScale, motion, timbre, speechRate, verbosity])
 
   const setGeminiConfig = useCallback((key: string, model: string) => {
     const k = key.trim()
@@ -261,6 +307,8 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
   const resetAccessibility = useCallback(() => {
     setThemeState('studio')
     setDyslexia(false)
+    setReadingRuler(false)
+    setSwitchScan(false)
     setTextScale(100)
     setMotion('system')
     setPentatonic(false)
@@ -268,6 +316,46 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
     setSpeechRate(1.05)
     setVerbosity('detailed')
   }, [setTimbre])
+
+  const recordLesson = useCallback(() => {
+    setProgress((prev) => {
+      const next = { ...prev, lessonsStudied: prev.lessonsStudied + 1 }
+      try {
+        localStorage.setItem('echolab:progress', JSON.stringify(next))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }, [])
+
+  const recordQuiz = useCallback((correct: boolean) => {
+    setProgress((prev) => {
+      const next = {
+        ...prev,
+        quizzesAnswered: prev.quizzesAnswered + 1,
+        quizzesCorrect: prev.quizzesCorrect + (correct ? 1 : 0),
+      }
+      try {
+        localStorage.setItem('echolab:progress', JSON.stringify(next))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }, [])
+
+  const recordVoiceCommand = useCallback(() => {
+    setProgress((prev) => {
+      const next = { ...prev, voiceCommandsUsed: prev.voiceCommandsUsed + 1 }
+      try {
+        localStorage.setItem('echolab:progress', JSON.stringify(next))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }, [])
 
   const announce = useCallback((text: string, opts?: { speak?: boolean }) => {
     setCaption(text)
@@ -464,6 +552,14 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
     announce,
     dyslexia,
     setDyslexia,
+    readingRuler,
+    setReadingRuler,
+    switchScan,
+    setSwitchScan,
+    progress,
+    recordLesson,
+    recordQuiz,
+    recordVoiceCommand,
     textScale,
     setTextScale,
     motion,

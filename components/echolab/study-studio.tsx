@@ -174,6 +174,8 @@ export function StudyStudio() {
     geminiKey,
     geminiModel,
     setExportOpen,
+    progress,
+    recordLesson,
   } = useStore()
 
   const [level, setLevel] = useState<'simple' | 'detailed'>('simple')
@@ -332,6 +334,7 @@ export function StudyStudio() {
           quiz: Array.isArray(data.quiz) ? data.quiz : [],
         }
         addMaterial(created)
+        recordLesson()
         setAttachedFile(null)
         setInputText('')
         setBusy(false)
@@ -340,6 +343,71 @@ export function StudyStudio() {
       }
     } catch {
       /* offline fallback below */
+    }
+
+    // If server image OCR failed (e.g. serverless timeout), try client-side OCR + AI text analysis before offline trace
+    if (studyKind === 'image' && payloadImage) {
+      try {
+        const { extractImageOcr } = await import('@/lib/echolab/ocr')
+        const ocr = await extractImageOcr(payloadImage)
+        if (ocr.text.trim().length >= 12) {
+          const ocrRes = await fetch('/api/study', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              kind: 'text',
+              text: ocr.text.trim(),
+              apiKey: geminiKey || undefined,
+              model: geminiModel || undefined,
+            }),
+          })
+          if (ocrRes.ok) {
+            const data = (await ocrRes.json()) as {
+              title?: { en: string; ar: string }
+              subject?: { en: string; ar: string }
+              category?: StudyCategory
+              simpleSummary?: { en: string; ar: string }
+              detailedSummary?: { en: string; ar: string }
+              readingPassage?: { en: string; ar: string }
+              keyTerms?: { term: { en: string; ar: string }; definition: { en: string; ar: string } }[]
+              regions?: { id?: string; name: { en: string; ar: string }; desc: { en: string; ar: string }; x: number; y: number }[]
+              quiz?: StudyMaterial['quiz']
+            }
+            const created: StudyMaterial = {
+              id: `custom-${Date.now()}`,
+              category: data.category ?? 'general',
+              title: data.title ?? { en: 'Study Guide', ar: 'ملخص دراسي' },
+              subject: data.subject ?? { en: 'Custom Lesson', ar: 'درسك المخصّص' },
+              simpleSummary: data.simpleSummary ?? { en: '', ar: '' },
+              detailedSummary: data.detailedSummary ?? data.simpleSummary ?? { en: '', ar: '' },
+              readingPassage: data.readingPassage,
+              keyTerms: Array.isArray(data.keyTerms) ? data.keyTerms : [],
+              visualKind: 'image',
+              imageUrl: payloadImage,
+              regions: Array.isArray(data.regions)
+                ? data.regions.map((r, i) => ({
+                    id: r.id || `r-${i}`,
+                    name: r.name,
+                    desc: r.desc,
+                    x: Math.min(95, Math.max(5, Number(r.x) || 50)),
+                    y: Math.min(95, Math.max(5, Number(r.y) || 50)),
+                    related: [],
+                  }))
+                : [],
+              quiz: Array.isArray(data.quiz) ? data.quiz : [],
+            }
+            addMaterial(created)
+            recordLesson()
+            setAttachedFile(null)
+            setInputText('')
+            setBusy(false)
+            announce(`${created.title[lang]}. ${created.simpleSummary[lang]}`)
+            return
+          }
+        }
+      } catch {
+        /* continue to local offline analyzer */
+      }
     }
 
     // Graceful offline fallback
@@ -543,7 +611,10 @@ export function StudyStudio() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setMaterialId(m.id)}
+                onClick={() => {
+                  setMaterialId(m.id)
+                  recordLesson()
+                }}
                 className="flex flex-col items-start gap-1.5 rounded-xl border border-border bg-card p-4 text-start transition-colors hover:border-primary hover:bg-primary/5"
               >
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
@@ -553,6 +624,33 @@ export function StudyStudio() {
                 <span className="text-sm font-semibold text-foreground">{m.title[lang]}</span>
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Compact Student Mastery & Accessibility Progress Strip */}
+        <div
+          aria-label={lang === 'ar' ? 'تقدّم التعلّم' : 'Learning progress'}
+          className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card/60 p-3 text-center"
+        >
+          <div>
+            <div className="font-mono text-lg font-bold text-primary" dir="ltr">
+              {progress.lessonsStudied}
+            </div>
+            <div className="text-[11px] text-muted-foreground">{t.progressLessons}</div>
+          </div>
+          <div>
+            <div className="font-mono text-lg font-bold text-accent" dir="ltr">
+              {progress.quizzesAnswered > 0
+                ? `${Math.round((progress.quizzesCorrect / progress.quizzesAnswered) * 100)}%`
+                : '—'}
+            </div>
+            <div className="text-[11px] text-muted-foreground">{t.progressQuiz}</div>
+          </div>
+          <div>
+            <div className="font-mono text-lg font-bold text-foreground" dir="ltr">
+              {progress.voiceCommandsUsed}
+            </div>
+            <div className="text-[11px] text-muted-foreground">{t.progressVoice}</div>
           </div>
         </div>
       </div>
@@ -684,17 +782,19 @@ export function StudyStudio() {
                   <g key={r.id} onPointerDown={() => void unlockAudio().then(() => selectRegion(r))} className="cursor-pointer">
                     <circle cx={X(r.x)} cy={Y(r.y)} r={active ? 15 : 10} className={active ? 'fill-primary stroke-background' : 'fill-foreground/80 stroke-background'} strokeWidth={3} />
                     {active && <circle cx={X(r.x)} cy={Y(r.y)} r={25} fill="none" className="stroke-primary" strokeWidth={2.5} />}
-                    <text
-                      x={X(r.x) + dx}
-                      y={Y(r.y) + dy}
-                      textAnchor="middle"
-                      className={cn('text-[18px] font-semibold', active ? 'fill-primary' : 'fill-foreground')}
-                      style={{ paintOrder: 'stroke' }}
-                      stroke="var(--background)"
-                      strokeWidth={5}
-                    >
-                      {r.name[lang]}
-                    </text>
+                    {(active || material.visualKind !== 'image') && (
+                      <text
+                        x={X(r.x) + dx}
+                        y={Y(r.y) + dy}
+                        textAnchor="middle"
+                        className={cn('text-[18px] font-semibold', active ? 'fill-primary' : 'fill-foreground')}
+                        style={{ paintOrder: 'stroke' }}
+                        stroke="var(--background)"
+                        strokeWidth={5}
+                      >
+                        {r.name[lang]}
+                      </text>
+                    )}
                   </g>
                 )
               })}

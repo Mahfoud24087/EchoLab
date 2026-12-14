@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BarChart3, Eye, EyeOff, FunctionSquare } from 'lucide-react'
 import { AccessibilityModal } from './accessibility-modal'
 import { BlindfoldCurtain } from './blindfold-curtain'
@@ -10,9 +10,11 @@ import { EquationControls } from './equation-controls'
 import { EquationStage } from './equation-stage'
 import { IntroGate } from './intro-gate'
 import { PwaRegister } from './pwa-register'
+import { ReadingRulerOverlay } from './reading-ruler'
 import { RightStudioPanel } from './right-studio-panel'
 import { EchoLabProvider, useStore } from './store'
 import { StudyStudio } from './study-studio'
+import { SwitchScanner } from './switch-scanner'
 import { TactileExportModal } from './tactile-export-modal'
 import { TopBar } from './top-bar'
 import { TransportBar } from './transport-bar'
@@ -22,8 +24,32 @@ function Workspace() {
   const { mode, launcherOpen, labSubMode, setLabSubMode, curtain, toggleCurtain, t, liveMessage } = useStore()
   const [entered, setEntered] = useState(false)
 
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('echolab:entered') === '1') {
+        setEntered(true)
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
   const handleEnter = () => {
+    try {
+      sessionStorage.setItem('echolab:entered', '1')
+    } catch {
+      /* ignore */
+    }
     setEntered(true)
+  }
+
+  const handleShowIntro = () => {
+    try {
+      sessionStorage.removeItem('echolab:entered')
+    } catch {
+      /* ignore */
+    }
+    setEntered(false)
   }
 
   const showSingleColumnLauncher = mode === 'study' && launcherOpen
@@ -32,7 +58,7 @@ function Workspace() {
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <PwaRegister />
       {!entered && <IntroGate onEnter={handleEnter} />}
-      <TopBar onShowIntro={() => setEntered(false)} />
+      <TopBar onShowIntro={handleShowIntro} />
       <main id="workspace" role="tabpanel" aria-labelledby={`tab-${mode}`} className="flex-1 p-3 md:p-6">
         {showSingleColumnLauncher ? (
           <StudyStudio />
@@ -81,6 +107,8 @@ function Workspace() {
       <AccessibilityModal />
       <TactileExportModal />
       <BlindfoldCurtain />
+      <ReadingRulerOverlay />
+      <SwitchScanner />
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {liveMessage}
       </div>

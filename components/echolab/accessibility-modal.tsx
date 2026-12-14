@@ -15,6 +15,10 @@ export function AccessibilityModal() {
     setTheme,
     dyslexia,
     setDyslexia,
+    readingRuler,
+    setReadingRuler,
+    switchScan,
+    setSwitchScan,
     textScale,
     setTextScale,
     motion,
@@ -113,6 +117,30 @@ export function AccessibilityModal() {
               type="checkbox"
               checked={dyslexia}
               onChange={(e) => setDyslexia(e.target.checked)}
+              className="mt-1 size-4 accent-primary"
+            />
+          </label>
+          <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-border bg-card p-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">{t.readingRuler}</span>
+              <span className="text-xs text-muted-foreground">{t.readingRulerHint}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={readingRuler}
+              onChange={(e) => setReadingRuler(e.target.checked)}
+              className="mt-1 size-4 accent-primary"
+            />
+          </label>
+          <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-border bg-card p-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">{t.switchScan}</span>
+              <span className="text-xs text-muted-foreground">{t.switchScanHint}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={switchScan}
+              onChange={(e) => setSwitchScan(e.target.checked)}
               className="mt-1 size-4 accent-primary"
             />
           </label>

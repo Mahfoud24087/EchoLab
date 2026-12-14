@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     if (usingGroq && !key.startsWith('AIza')) {
       try {
         const { createWorker } = await import('tesseract.js')
-        const worker = await createWorker(['ara', 'eng'])
+        const worker = await createWorker(['ara', 'eng'], 1, { cachePath: '/tmp' })
         try {
           const buf = Buffer.from(base64, 'base64')
           const ocr = await worker.recognize(buf, {}, { blocks: true })
