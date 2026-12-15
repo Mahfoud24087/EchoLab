@@ -26,9 +26,28 @@ import {
 } from 'lucide-react'
 import { getAudioEngine, valueToFrequency } from '@/lib/echolab/audio-engine'
 import type { DiagramRegion } from '@/lib/echolab/diagrams'
+import type { ImageAnalysisResult } from '@/lib/echolab/image-vision'
 import { speak, stopSpeaking } from '@/lib/echolab/speech'
-import { buildLocalStudyFallback, type StudyCategory, type StudyMaterial } from '@/lib/echolab/study-presets'
+import {
+  buildLocalStudyFallback,
+  type CodeLabBlueprint,
+  type CustomDiagramBlueprint,
+  type LanguageLabBlueprint,
+  type LessonType,
+  type MathGraphBlueprint,
+  type StudyCategory,
+  type StudyMaterial,
+  type VisualKind,
+} from '@/lib/echolab/study-presets'
 import { cn } from '@/lib/utils'
+import {
+  BrainSvg,
+  CodeStudioCard,
+  CustomVectorSvg,
+  InteractiveImageCanvas,
+  LanguageStudioCard,
+  MathBridgeCard,
+} from './adaptive-lesson-views'
 import { BlindfoldChallengeModal } from './blindfold-challenge'
 import { EchoCastPlayer } from './echocast-player'
 import { StageShell, HudChip } from './stage-shell'
@@ -295,6 +314,73 @@ export function StudyStudio() {
     rec.start()
   }
 
+  const buildMaterialFromAi = (
+    data: {
+      lessonType?: LessonType
+      title?: { en: string; ar: string }
+      subject?: { en: string; ar: string }
+      category?: StudyCategory
+      simpleSummary?: { en: string; ar: string }
+      detailedSummary?: { en: string; ar: string }
+      readingPassage?: { en: string; ar: string }
+      keyTerms?: StudyMaterial['keyTerms']
+      regions?: { id?: string; name: { en: string; ar: string }; desc: { en: string; ar: string }; x: number; y: number }[]
+      mathGraph?: MathGraphBlueprint
+      customDiagram?: CustomDiagramBlueprint
+      codeLab?: CodeLabBlueprint
+      languageLab?: LanguageLabBlueprint
+      quiz?: StudyMaterial['quiz']
+    },
+    opts: { imageUrl?: string; imageAnalysis?: ImageAnalysisResult },
+  ): StudyMaterial => {
+    const preset = data.customDiagram?.preset
+    const hasCustomShapes = Array.isArray(data.customDiagram?.shapes) && data.customDiagram!.shapes!.length > 0
+    let visualKind: VisualKind = 'text'
+    if (opts.imageUrl) {
+      visualKind = 'image'
+    } else if (preset === 'brain') {
+      visualKind = 'brain'
+    } else if (preset === 'heart') {
+      visualKind = 'heart'
+    } else if (preset === 'cell') {
+      visualKind = 'cell'
+    } else if (hasCustomShapes) {
+      visualKind = 'custom-svg'
+    } else if (data.lessonType === 'language') {
+      visualKind = 'language'
+    }
+
+    return {
+      id: `ai-${Date.now()}`,
+      category: data.category ?? 'general',
+      lessonType: data.lessonType,
+      title: data.title ?? { en: 'Study Guide', ar: 'ملخص دراسي' },
+      subject: data.subject ?? { en: 'Custom Lesson', ar: 'درسك المخصّص' },
+      simpleSummary: data.simpleSummary ?? { en: '', ar: '' },
+      detailedSummary: data.detailedSummary ?? data.simpleSummary ?? { en: '', ar: '' },
+      readingPassage: data.readingPassage,
+      keyTerms: Array.isArray(data.keyTerms) ? data.keyTerms : [],
+      visualKind,
+      imageUrl: opts.imageUrl,
+      imageAnalysis: opts.imageAnalysis,
+      mathGraph: data.mathGraph,
+      customDiagram: data.customDiagram,
+      codeLab: data.codeLab?.code ? data.codeLab : undefined,
+      languageLab: data.languageLab?.lines?.length ? data.languageLab : undefined,
+      regions: Array.isArray(data.regions)
+        ? data.regions.map((r, i) => ({
+            id: r.id || `r-${i}`,
+            name: r.name,
+            desc: r.desc,
+            x: Math.min(96, Math.max(4, Number(r.x) || 50)),
+            y: Math.min(96, Math.max(4, Number(r.y) || 50)),
+            related: [],
+          }))
+        : [],
+      quiz: Array.isArray(data.quiz) ? data.quiz : [],
+    }
+  }
+
   const handleLearn = async () => {
     if (!attachedFile && !inputText.trim()) return
     setBusy(true)
@@ -303,6 +389,7 @@ export function StudyStudio() {
     let studyKind: 'image' | 'text' = 'text'
     let payloadImage: string | undefined
     let payloadText = inputText.trim()
+    let pixelAnalysis: ImageAnalysisResult | undefined
 
     try {
       if (attachedFile?.kind === 'pdf' && attachedFile.file) {
@@ -323,69 +410,22 @@ export function StudyStudio() {
         payloadImage = attachedFile.dataUrl
       }
 
-      // When using server Groq (text-only) without a Gemini Vision key, run high-contrast client OCR (ara+eng+fra) first
-      if (studyKind === 'image' && payloadImage && !geminiKey.startsWith('AIza')) {
-        try {
-          const { extractImageOcr } = await import('@/lib/echolab/ocr')
-          const ocr = await extractImageOcr(payloadImage)
-          if (ocr.text.trim().length >= 8) {
-            const ocrRes = await fetch('/api/study', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                kind: 'text',
-                text: ocr.text.trim(),
-                apiKey: geminiKey || undefined,
-                model: geminiModel || undefined,
-              }),
-            })
-            if (ocrRes.ok) {
-              const data = (await ocrRes.json()) as {
-                title?: { en: string; ar: string }
-                subject?: { en: string; ar: string }
-                category?: StudyCategory
-                simpleSummary?: { en: string; ar: string }
-                detailedSummary?: { en: string; ar: string }
-                readingPassage?: { en: string; ar: string }
-                keyTerms?: StudyMaterial['keyTerms']
-                regions?: { id?: string; name: { en: string; ar: string }; desc: { en: string; ar: string }; x: number; y: number }[]
-                quiz?: StudyMaterial['quiz']
-              }
-              const created: StudyMaterial = {
-                id: `ai-ocr-${Date.now()}`,
-                category: data.category ?? 'general',
-                title: data.title ?? { en: 'Study Guide', ar: 'ملخص دراسي' },
-                subject: data.subject ?? { en: 'Custom Lesson', ar: 'درسك المخصّص' },
-                simpleSummary: data.simpleSummary ?? { en: '', ar: '' },
-                detailedSummary: data.detailedSummary ?? data.simpleSummary ?? { en: '', ar: '' },
-                readingPassage: data.readingPassage,
-                keyTerms: Array.isArray(data.keyTerms) ? data.keyTerms : [],
-                visualKind: 'image',
-                imageUrl: payloadImage,
-                regions: Array.isArray(data.regions)
-                  ? data.regions.map((r, i) => ({
-                      id: r.id || `r-${i}`,
-                      name: r.name,
-                      desc: r.desc,
-                      x: Math.min(95, Math.max(5, Number(r.x) || 50)),
-                      y: Math.min(95, Math.max(5, Number(r.y) || 50)),
-                      related: [],
-                    }))
-                  : [],
-                quiz: Array.isArray(data.quiz) ? data.quiz : [],
-              }
-              addMaterial(created)
-              recordLesson()
-              setAttachedFile(null)
-              setInputText('')
-              setBusy(false)
-              announce(`${created.title[lang]}. ${created.simpleSummary[lang]}`)
-              return
-            }
-          }
-        } catch {
-          /* fall through to server /api/study */
-        }
+      let clientOcrText = ''
+      let clientOcrBlocks: { text: string; x: number; y: number }[] = []
+
+      if (studyKind === 'image' && payloadImage) {
+        // Run deterministic pixel-vision curve/color analyzer + client OCR in parallel!
+        const [{ analyzeImagePixels }, ocrResult] = await Promise.all([
+          import('@/lib/echolab/image-vision'),
+          !geminiKey.startsWith('AIza')
+            ? import('@/lib/echolab/ocr')
+                .then(({ extractImageOcr }) => extractImageOcr(payloadImage!))
+                .catch(() => ({ text: '', blocks: [] }))
+            : Promise.resolve({ text: '', blocks: [] }),
+        ])
+        pixelAnalysis = await analyzeImagePixels(payloadImage).catch(() => undefined)
+        clientOcrText = ocrResult.text
+        clientOcrBlocks = ocrResult.blocks
       }
 
       const res = await fetch('/api/study', {
@@ -394,47 +434,18 @@ export function StudyStudio() {
         body: JSON.stringify({
           kind: studyKind,
           image: payloadImage,
-          text: studyKind === 'text' ? payloadText : undefined,
-          apiKey: geminiKey && !geminiKey.startsWith('AIza') ? geminiKey : undefined,
+          text: studyKind === 'image' ? clientOcrText : payloadText,
+          ocrBlocks: studyKind === 'image' ? clientOcrBlocks : undefined,
+          visualReport: studyKind === 'image' ? pixelAnalysis?.visualReport : undefined,
+          userPrompt: inputText.trim() || undefined,
+          apiKey: geminiKey || undefined,
           model: geminiModel || 'gemini-2.5-flash',
         }),
       })
 
       if (res.ok) {
-        const data = (await res.json()) as {
-          title?: { en: string; ar: string }
-          subject?: { en: string; ar: string }
-          category?: StudyCategory
-          simpleSummary?: { en: string; ar: string }
-          detailedSummary?: { en: string; ar: string }
-          readingPassage?: { en: string; ar: string }
-          keyTerms?: StudyMaterial['keyTerms']
-          regions?: { id?: string; name: { en: string; ar: string }; desc: { en: string; ar: string }; x: number; y: number }[]
-          quiz?: StudyMaterial['quiz']
-        }
-        const created: StudyMaterial = {
-          id: `ai-${Date.now()}`,
-          category: data.category ?? 'general',
-          title: data.title ?? { en: 'Study Guide', ar: 'ملخص دراسي' },
-          subject: data.subject ?? { en: 'Custom Lesson', ar: 'درسك المخصّص' },
-          simpleSummary: data.simpleSummary ?? { en: '', ar: '' },
-          detailedSummary: data.detailedSummary ?? data.simpleSummary ?? { en: '', ar: '' },
-          readingPassage: data.readingPassage,
-          keyTerms: Array.isArray(data.keyTerms) ? data.keyTerms : [],
-          visualKind: studyKind === 'image' ? 'image' : 'text',
-          imageUrl: payloadImage,
-          regions: Array.isArray(data.regions)
-            ? data.regions.map((r, i) => ({
-                id: r.id || `r-${i}`,
-                name: r.name,
-                desc: r.desc,
-                x: Math.min(95, Math.max(5, Number(r.x) || 50)),
-                y: Math.min(95, Math.max(5, Number(r.y) || 50)),
-                related: [],
-              }))
-            : [],
-          quiz: Array.isArray(data.quiz) ? data.quiz : [],
-        }
+        const data = (await res.json()) as Parameters<typeof buildMaterialFromAi>[0]
+        const created = buildMaterialFromAi(data, { imageUrl: payloadImage, imageAnalysis: pixelAnalysis })
         addMaterial(created)
         recordLesson()
         setAttachedFile(null)
@@ -447,72 +458,7 @@ export function StudyStudio() {
       /* offline fallback below */
     }
 
-    // If server image OCR failed (e.g. serverless timeout), try client-side OCR + AI text analysis before offline trace
-    if (studyKind === 'image' && payloadImage) {
-      try {
-        const { extractImageOcr } = await import('@/lib/echolab/ocr')
-        const ocr = await extractImageOcr(payloadImage)
-        if (ocr.text.trim().length >= 12) {
-          const ocrRes = await fetch('/api/study', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              kind: 'text',
-              text: ocr.text.trim(),
-              apiKey: geminiKey || undefined,
-              model: geminiModel || undefined,
-            }),
-          })
-          if (ocrRes.ok) {
-            const data = (await ocrRes.json()) as {
-              title?: { en: string; ar: string }
-              subject?: { en: string; ar: string }
-              category?: StudyCategory
-              simpleSummary?: { en: string; ar: string }
-              detailedSummary?: { en: string; ar: string }
-              readingPassage?: { en: string; ar: string }
-              keyTerms?: { term: { en: string; ar: string }; definition: { en: string; ar: string } }[]
-              regions?: { id?: string; name: { en: string; ar: string }; desc: { en: string; ar: string }; x: number; y: number }[]
-              quiz?: StudyMaterial['quiz']
-            }
-            const created: StudyMaterial = {
-              id: `custom-${Date.now()}`,
-              category: data.category ?? 'general',
-              title: data.title ?? { en: 'Study Guide', ar: 'ملخص دراسي' },
-              subject: data.subject ?? { en: 'Custom Lesson', ar: 'درسك المخصّص' },
-              simpleSummary: data.simpleSummary ?? { en: '', ar: '' },
-              detailedSummary: data.detailedSummary ?? data.simpleSummary ?? { en: '', ar: '' },
-              readingPassage: data.readingPassage,
-              keyTerms: Array.isArray(data.keyTerms) ? data.keyTerms : [],
-              visualKind: 'image',
-              imageUrl: payloadImage,
-              regions: Array.isArray(data.regions)
-                ? data.regions.map((r, i) => ({
-                    id: r.id || `r-${i}`,
-                    name: r.name,
-                    desc: r.desc,
-                    x: Math.min(95, Math.max(5, Number(r.x) || 50)),
-                    y: Math.min(95, Math.max(5, Number(r.y) || 50)),
-                    related: [],
-                  }))
-                : [],
-              quiz: Array.isArray(data.quiz) ? data.quiz : [],
-            }
-            addMaterial(created)
-            recordLesson()
-            setAttachedFile(null)
-            setInputText('')
-            setBusy(false)
-            announce(`${created.title[lang]}. ${created.simpleSummary[lang]}`)
-            return
-          }
-        }
-      } catch {
-        /* continue to local offline analyzer */
-      }
-    }
-
-    // Graceful offline fallback
+    // Graceful offline fallback (still includes real Image-to-Sound & Touch-to-Hear Ink!)
     if (studyKind === 'text' && payloadText) {
       const fb = buildLocalStudyFallback(payloadText, lang)
       addMaterial(fb)
@@ -535,6 +481,7 @@ export function StudyStudio() {
         keyTerms: [],
         visualKind: 'image',
         imageUrl: payloadImage,
+        imageAnalysis: pixelAnalysis,
         regions: local.regions.map((r, i) => ({
           id: `loc-${i}`,
           name: { en: r.name_en, ar: r.name_ar },
@@ -926,7 +873,25 @@ export function StudyStudio() {
 
         <EchoCastPlayer material={material} />
 
-        {hasVisual && (
+        {/* Adaptive Domain Studio: Math Graph Bridge, Uploaded Image-to-Sound, Designed Brain/Custom SVG, Code Studio, or Language Lab */}
+        {material.visualKind === 'image' && material.imageUrl && (
+          <InteractiveImageCanvas
+            imageUrl={material.imageUrl}
+            analysis={material.imageAnalysis}
+            regions={regions}
+            activeRegionId={studyRegionId}
+            onSelectRegion={selectRegion}
+            onExportTactile={() => setExportOpen(true)}
+          />
+        )}
+
+        {material.mathGraph && <MathBridgeCard graph={material.mathGraph} />}
+
+        {material.codeLab && <CodeStudioCard codeLab={material.codeLab} />}
+
+        {material.languageLab && <LanguageStudioCard languageLab={material.languageLab} />}
+
+        {hasVisual && material.visualKind !== 'image' && (
           <StageShell
             title={t.exploreRegions}
             label={`${material.title[lang]}. ${t.tapToHear}`}
@@ -960,10 +925,18 @@ export function StudyStudio() {
           >
             <svg viewBox={`0 0 ${VW} ${VH}`} className="block aspect-[1000/540] w-full touch-none select-none" aria-hidden="true">
               {material.visualKind === 'heart' && <HeartSvg active={studyRegionId} onPick={(id) => { const r = byId.get(id); if (r) void unlockAudio().then(() => selectRegion(r)) }} />}
+              {material.visualKind === 'brain' && <BrainSvg active={studyRegionId} onPick={(id) => { const r = byId.get(id); if (r) void unlockAudio().then(() => selectRegion(r)) }} />}
               {material.visualKind === 'starry-night' && <StarryNightSvg active={studyRegionId} onPick={(id) => { const r = byId.get(id); if (r) void unlockAudio().then(() => selectRegion(r)) }} />}
               {material.visualKind === 'cell' && <CellSvg active={studyRegionId} onPick={(id) => { const r = byId.get(id); if (r) void unlockAudio().then(() => selectRegion(r)) }} />}
-              {material.visualKind === 'image' && material.imageUrl && (
-                <image href={material.imageUrl} x={0} y={0} width={VW} height={VH} preserveAspectRatio="xMidYMid meet" opacity={0.9} />
+              {material.visualKind === 'custom-svg' && material.customDiagram?.shapes && (
+                <CustomVectorSvg
+                  shapes={material.customDiagram.shapes}
+                  active={studyRegionId}
+                  onPick={(id) => {
+                    const r = byId.get(id)
+                    if (r) void unlockAudio().then(() => selectRegion(r))
+                  }}
+                />
               )}
               {regions.map((r) => {
                 const active = studyRegionId === r.id
@@ -979,19 +952,17 @@ export function StudyStudio() {
                   <g key={r.id} onPointerDown={() => void unlockAudio().then(() => selectRegion(r))} className="cursor-pointer">
                     <circle cx={X(r.x)} cy={Y(r.y)} r={active ? 15 : 10} className={active ? 'fill-primary stroke-background' : 'fill-foreground/80 stroke-background'} strokeWidth={3} />
                     {active && <circle cx={X(r.x)} cy={Y(r.y)} r={25} fill="none" className="stroke-primary" strokeWidth={2.5} />}
-                    {(active || material.visualKind !== 'image') && (
-                      <text
-                        x={X(r.x) + dx}
-                        y={Y(r.y) + dy}
-                        textAnchor="middle"
-                        className={cn('text-[18px] font-semibold', active ? 'fill-primary' : 'fill-foreground')}
-                        style={{ paintOrder: 'stroke' }}
-                        stroke="var(--background)"
-                        strokeWidth={5}
-                      >
-                        {r.name[lang]}
-                      </text>
-                    )}
+                    <text
+                      x={X(r.x) + dx}
+                      y={Y(r.y) + dy}
+                      textAnchor="middle"
+                      className={cn('text-[18px] font-semibold', active ? 'fill-primary' : 'fill-foreground')}
+                      style={{ paintOrder: 'stroke' }}
+                      stroke="var(--background)"
+                      strokeWidth={5}
+                    >
+                      {r.name[lang]}
+                    </text>
                   </g>
                 )
               })}
@@ -999,7 +970,7 @@ export function StudyStudio() {
           </StageShell>
         )}
 
-        {currentRegion && hasVisual && (
+        {currentRegion && (hasVisual || regions.length > 0) && (
           <div className="rounded-xl border border-primary/40 bg-primary/5 px-4 py-3">
             <p className="text-sm font-semibold text-primary">{currentRegion.name[lang]}</p>
             <p className="mt-0.5 text-sm leading-relaxed text-foreground">{currentRegion.desc[lang]}</p>

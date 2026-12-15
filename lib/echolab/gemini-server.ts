@@ -39,7 +39,7 @@ async function callGroq({
       model: groqModel,
       messages,
       temperature,
-      max_tokens: 4096,
+      max_tokens: 6144,
     }),
   })
 

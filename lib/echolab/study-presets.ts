@@ -1,8 +1,75 @@
 import type { Lang, Localized } from './i18n'
 import { CELL_DIAGRAM, BST_DIAGRAM, type DiagramRegion } from './diagrams'
+import type { ImageAnalysisResult } from './image-vision'
 
 export type StudyCategory = 'medicine' | 'cs' | 'arts' | 'languages' | 'science' | 'general'
-export type VisualKind = 'heart' | 'cell' | 'bst' | 'starry-night' | 'language' | 'image' | 'text'
+export type VisualKind = 'heart' | 'brain' | 'cell' | 'bst' | 'starry-night' | 'custom-svg' | 'language' | 'image' | 'text'
+export type LessonType = 'math' | 'diagram' | 'code' | 'language' | 'general'
+
+export interface MathGraphBlueprint {
+  fExpr: string
+  gExpr?: string
+  xMin: number
+  xMax: number
+  fLabel?: Localized
+  gLabel?: Localized
+}
+
+export interface CustomSvgShape {
+  type: 'path' | 'ellipse' | 'circle' | 'rect' | 'line' | 'polygon'
+  regionId?: string
+  d?: string
+  cx?: number
+  cy?: number
+  r?: number
+  rx?: number
+  ry?: number
+  x?: number
+  y?: number
+  width?: number
+  height?: number
+  x1?: number
+  y1?: number
+  x2?: number
+  y2?: number
+  points?: string
+  fill?: string
+  stroke?: string
+  strokeWidth?: number
+  dash?: string
+}
+
+export interface CustomDiagramBlueprint {
+  preset?: 'brain' | 'heart' | 'cell' | 'none'
+  subtitle?: Localized
+  shapes?: CustomSvgShape[]
+}
+
+export interface CodeStep {
+  lineStart: number
+  lineEnd: number
+  title: Localized
+  explanation: Localized
+}
+
+export interface CodeLabBlueprint {
+  language: string
+  title: Localized
+  code: string
+  sampleOutput?: string
+  steps: CodeStep[]
+}
+
+export interface LanguageLineItem {
+  original: string
+  meaning: Localized
+  note?: Localized
+}
+
+export interface LanguageLabBlueprint {
+  authorOrSource?: Localized
+  lines: LanguageLineItem[]
+}
 
 export interface StudyTerm {
   term: Localized
@@ -19,6 +86,7 @@ export interface StudyQuizItem {
 export interface StudyMaterial {
   id: string
   category: StudyCategory
+  lessonType?: LessonType
   title: Localized
   subject: Localized
   simpleSummary: Localized
@@ -27,6 +95,11 @@ export interface StudyMaterial {
   keyTerms: StudyTerm[]
   visualKind: VisualKind
   imageUrl?: string
+  imageAnalysis?: ImageAnalysisResult
+  mathGraph?: MathGraphBlueprint
+  customDiagram?: CustomDiagramBlueprint
+  codeLab?: CodeLabBlueprint
+  languageLab?: LanguageLabBlueprint
   regions: DiagramRegion[]
   quiz: StudyQuizItem[]
   source?: Localized
