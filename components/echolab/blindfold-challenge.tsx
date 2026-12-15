@@ -88,11 +88,11 @@ const ROUNDS: ChallengeRound[] = [
   },
 ]
 
-function RevealCurveSvg({ round }: { round: ChallengeRound }) {
+function RevealCurveSvg({ round, cursorU }: { round: ChallengeRound; cursorU: number | null }) {
   const w = 440
   const h = 150
   const pad = 20
-  const samples = 60
+  const samples = 120
   const pts: { x: number; y: number }[] = []
   let yMin = Infinity
   let yMax = -Infinity
@@ -104,44 +104,58 @@ function RevealCurveSvg({ round }: { round: ChallengeRound }) {
     if (y > yMax) yMax = y
   }
   const ySpan = Math.max(0.001, yMax - yMin)
+  const xToSvg = (x: number) => pad + ((x - round.xMin) / (round.xMax - round.xMin)) * (w - pad * 2)
+  const yToSvg = (y: number) => h - pad - ((y - yMin) / ySpan) * (h - pad * 2)
   const d = pts
-    .map((p, i) => {
-      const sx = pad + ((p.x - round.xMin) / (round.xMax - round.xMin)) * (w - pad * 2)
-      const sy = h - pad - ((p.y - yMin) / ySpan) * (h - pad * 2)
-      return `${i === 0 ? 'M' : 'L'}${sx.toFixed(1)},${sy.toFixed(1)}`
-    })
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${xToSvg(p.x).toFixed(1)},${yToSvg(p.y).toFixed(1)}`)
     .join(' ')
+
+  const zeroX = round.xMin <= 0 && round.xMax >= 0 ? xToSvg(0) : w / 2
+  const zeroY = yMin <= 0 && yMax >= 0 ? yToSvg(0) : h / 2
+
+  const curX = cursorU !== null ? round.xMin + cursorU * (round.xMax - round.xMin) : null
+  const curY = curX !== null ? round.fn(curX) : null
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-36 w-full rounded-xl border border-primary/40 bg-[#050812]" aria-hidden="true">
-      <line x1={pad} y1={h / 2} x2={w - pad} y2={h / 2} stroke="rgba(255,255,255,0.12)" strokeDasharray="4 4" />
-      <line x1={w / 2} y1={pad} x2={w / 2} y2={h - pad} stroke="rgba(255,255,255,0.12)" strokeDasharray="4 4" />
+      <line x1={pad} y1={zeroY} x2={w - pad} y2={zeroY} stroke="rgba(255,255,255,0.16)" strokeDasharray="4 4" />
+      <line x1={zeroX} y1={pad} x2={zeroX} y2={h - pad} stroke="rgba(255,255,255,0.16)" strokeDasharray="4 4" />
       <path d={d} fill="none" stroke="#f59e0b" strokeWidth="3.5" strokeLinecap="round" />
+      {curX !== null && curY !== null && Number.isFinite(curY) && (
+        <>
+          <line x1={xToSvg(curX)} y1={pad} x2={xToSvg(curX)} y2={h - pad} stroke="rgba(245,158,11,0.35)" strokeDasharray="3 3" />
+          <circle cx={xToSvg(curX)} cy={yToSvg(curY)} r="6.5" fill="#f59e0b" stroke="#ffffff" strokeWidth="2" />
+        </>
+      )}
     </svg>
   )
 }
 
 export function BlindfoldChallengeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { lang, pentatonic, unlockAudio, announce } = useStore()
+  const { lang, unlockAudio, announce } = useStore()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [roundIdx, setRoundIdx] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const [sweeping, setSweeping] = useState(false)
   const [panPct, setPanPct] = useState(50)
+  const [sweepU, setSweepU] = useState<number | null>(null)
+  const [liveHz, setLiveHz] = useState<number | null>(null)
   const [hasPlayed, setHasPlayed] = useState(false)
   const [results, setResults] = useState<{ ok: boolean; ms: number }[]>([])
   const startMsRef = useRef<number | null>(null)
-  const sweepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const rafRef = useRef<number | null>(null)
 
   const round = ROUNDS[roundIdx]
   const finished = results.length === ROUNDS.length && picked === null && roundIdx >= ROUNDS.length
 
   const stopSweep = useCallback(() => {
-    if (sweepTimerRef.current) {
-      clearInterval(sweepTimerRef.current)
-      sweepTimerRef.current = null
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
     }
+    getAudioEngine().release()
     setSweeping(false)
+    setLiveHz(null)
   }, [])
 
   useEffect(() => {
@@ -161,38 +175,93 @@ export function BlindfoldChallengeModal({ open, onClose }: { open: boolean; onCl
     await unlockAudio()
     stopSweep()
     const eng = getAudioEngine()
-    const steps = 36
+
+    // Precompute exact y range and landmarks (zeros, peaks, valleys) densely across [xMin, xMax]
+    const samples = 400
     let minY = Infinity
     let maxY = -Infinity
-    const vals: number[] = []
-    for (let i = 0; i <= steps; i++) {
-      const x = round.xMin + (i / steps) * (round.xMax - round.xMin)
+    const xs: number[] = []
+    const ys: number[] = []
+    for (let i = 0; i <= samples; i++) {
+      const x = round.xMin + (i / samples) * (round.xMax - round.xMin)
       const y = round.fn(x)
-      vals.push(y)
+      xs.push(x)
+      ys.push(y)
       if (y < minY) minY = y
       if (y > maxY) maxY = y
     }
     const span = Math.max(0.001, maxY - minY)
 
+    // Detect exact local extrema (min/max) strictly inside the domain
+    const extrema: { x: number; kind: 'min' | 'max'; fired: boolean }[] = []
+    for (let i = 2; i < samples - 1; i++) {
+      const dPrev = ys[i] - ys[i - 1]
+      const dNext = ys[i + 1] - ys[i]
+      if (dPrev < -1e-6 && dNext > 1e-6) {
+        extrema.push({ x: xs[i], kind: 'min', fired: false })
+      } else if (dPrev > 1e-6 && dNext < -1e-6) {
+        extrema.push({ x: xs[i], kind: 'max', fired: false })
+      }
+    }
+
     setSweeping(true)
     setHasPlayed(true)
     if (startMsRef.current === null) startMsRef.current = performance.now()
 
-    let step = 0
-    sweepTimerRef.current = setInterval(() => {
-      if (step > steps) {
-        stopSweep()
-        return
-      }
-      const u = step / steps
+    const durationMs = 4200
+    const t0 = performance.now()
+    let prevX = round.xMin
+    let prevY = round.fn(round.xMin)
+    let crossedXAxisZero = false
+
+    const frame = (now: number) => {
+      const u = Math.min(1, (now - t0) / durationMs)
+      const x = round.xMin + u * (round.xMax - round.xMin)
+      const y = round.fn(x)
       const pan = u * 2 - 1
-      const normY = (vals[step] - minY) / span
+      const normY = (y - minY) / span
+      // Continuous gliding tone — identical acoustic fidelity to EquationStage
+      const freq = valueToFrequency(normY, false)
+      eng.tone(pan, freq, { sustainMs: 220 })
+
+      // Axis crossing clicks (y = 0 or x = 0)
+      if (u > 0.01 && u < 0.99) {
+        const crossedYZero = prevY !== 0 && Math.sign(prevY) !== Math.sign(y)
+        const crossedXZero = !crossedXAxisZero && prevX < 0 && x >= 0
+        if (crossedYZero) {
+          eng.click(pan)
+          if (Math.abs(x) < 0.15) crossedXAxisZero = true
+        } else if (crossedXZero) {
+          crossedXAxisZero = true
+          eng.click(0)
+        }
+        // Chime precisely at local valleys and peaks
+        for (const ex of extrema) {
+          if (!ex.fired && prevX < ex.x && x >= ex.x) {
+            ex.fired = true
+            eng.chime(pan, ex.kind)
+          }
+        }
+      }
+
+      prevX = x
+      prevY = y
       setPanPct(Math.round(u * 100))
-      eng.pluck(pan, valueToFrequency(normY, pentatonic), 0.22)
-      if (step === Math.floor(steps / 2)) eng.click(0)
-      step++
-    }, 85)
-  }, [round, unlockAudio, stopSweep, pentatonic])
+      setSweepU(u)
+      setLiveHz(Math.round(freq))
+
+      if (u < 1) {
+        rafRef.current = requestAnimationFrame(frame)
+      } else {
+        rafRef.current = null
+        eng.release()
+        setSweeping(false)
+        setLiveHz(null)
+      }
+    }
+
+    rafRef.current = requestAnimationFrame(frame)
+  }, [round, unlockAudio, stopSweep])
 
   const choose = useCallback(
     async (optIdx: number) => {
@@ -223,6 +292,7 @@ export function BlindfoldChallengeModal({ open, onClose }: { open: boolean; onCl
     setPicked(null)
     setHasPlayed(false)
     setPanPct(50)
+    setSweepU(null)
     setRoundIdx((i) => i + 1)
   }
 
@@ -233,13 +303,14 @@ export function BlindfoldChallengeModal({ open, onClose }: { open: boolean; onCl
     setPicked(null)
     setHasPlayed(false)
     setPanPct(50)
+    setSweepU(null)
     setResults([])
   }
 
   useEffect(() => {
     if (!open || finished) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === ' ' && picked === null) {
+      if (e.key === ' ') {
         e.preventDefault()
         void playMysterySweep()
       } else if (['1', '2', '3', '4'].includes(e.key) && picked === null) {
@@ -371,17 +442,36 @@ export function BlindfoldChallengeModal({ open, onClose }: { open: boolean; onCl
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
                     <Eye className="size-4" aria-hidden="true" />
                     {lang === 'ar' ? 'كشف المنحنى المخفي:' : 'Hidden Curve Revealed:'} <code dir="ltr">{round.formula}</code>
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-accent" dir="ltr">
-                    <Timer className="size-3.5" aria-hidden="true" />
-                    {((results[results.length - 1]?.ms ?? 0) / 1000).toFixed(1)}s
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {liveHz !== null && (
+                      <span className="rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 font-mono text-[11px] text-primary" dir="ltr">
+                        {liveHz} Hz
+                      </span>
+                    )}
+                    <Btn size="sm" variant="outline" onClick={() => void playMysterySweep()} className="h-7 gap-1.5 px-2.5 text-xs">
+                      <Play className="size-3.5" aria-hidden="true" />
+                      <span>
+                        {sweeping
+                          ? lang === 'ar'
+                            ? 'يتتبّع المنحنى...'
+                            : 'Tracing curve...'
+                          : lang === 'ar'
+                            ? 'تتبّع الصوت مع المنحنى'
+                            : 'Hear synced with curve'}
+                      </span>
+                    </Btn>
+                    <span className="inline-flex items-center gap-1 font-mono text-accent" dir="ltr">
+                      <Timer className="size-3.5" aria-hidden="true" />
+                      {((results[results.length - 1]?.ms ?? 0) / 1000).toFixed(1)}s
+                    </span>
+                  </div>
                 </div>
-                <RevealCurveSvg round={round} />
+                <RevealCurveSvg round={round} cursorU={sweeping ? sweepU : null} />
                 <p className="rounded-lg border border-primary/35 bg-primary/5 px-3 py-2 text-xs text-foreground">
                   {round.revealNote[lang]}
                 </p>

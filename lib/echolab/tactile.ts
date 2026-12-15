@@ -15,7 +15,12 @@ export const DEFAULT_TACTILE_OPTIONS: TactileOptions = {
   showLabels: true,
 }
 
-const M = { l: 110, r: 60, t: 120, b: 110 }
+export const TACTILE_MARGIN = { l: 110, r: 60, t: 120, b: 110 } as const
+const M = TACTILE_MARGIN
+
+export function tactileDims(paper: TactileOptions['paper']) {
+  return paper === 'a4' ? { W: 1122, H: 794 } : { W: 1100, H: 850 }
+}
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -76,8 +81,7 @@ function marker(kind: string, x: number, y: number, large: boolean) {
 
 export function tactileSvg(s: Snapshot, partialOpts?: Partial<TactileOptions>): string {
   const opts: TactileOptions = { ...DEFAULT_TACTILE_OPTIONS, ...partialOpts }
-  const W = opts.paper === 'a4' ? 1122 : 1100
-  const H = opts.paper === 'a4' ? 794 : 850
+  const { W, H } = tactileDims(opts.paper)
   const large = opts.markerSize === 'large'
   const lang = s.lang
 
