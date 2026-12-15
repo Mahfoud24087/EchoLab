@@ -11,6 +11,8 @@ import {
   EyeOff,
   FileText,
   FileUp,
+  FunctionSquare,
+  Headphones,
   HeartPulse,
   Languages,
   Loader2,
@@ -27,6 +29,7 @@ import type { DiagramRegion } from '@/lib/echolab/diagrams'
 import { speak, stopSpeaking } from '@/lib/echolab/speech'
 import { buildLocalStudyFallback, type StudyCategory, type StudyMaterial } from '@/lib/echolab/study-presets'
 import { cn } from '@/lib/utils'
+import { BlindfoldChallengeModal } from './blindfold-challenge'
 import { EchoCastPlayer } from './echocast-player'
 import { StageShell, HudChip } from './stage-shell'
 import { useStore } from './store'
@@ -157,6 +160,7 @@ export function StudyStudio() {
   const {
     t,
     lang,
+    setMode,
     launcherOpen,
     setLauncherOpen,
     materials,
@@ -187,6 +191,7 @@ export function StudyStudio() {
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [listening, setListening] = useState(false)
+  const [challengeOpen, setChallengeOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const materialRef = useRef(material)
   materialRef.current = material
@@ -606,14 +611,63 @@ export function StudyStudio() {
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-4 md:py-10">
         <div className="flex flex-col gap-2 text-center">
           <h2 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-            {lang === 'ar' ? 'ماذا تريد أن تتعلّم اليوم؟' : 'What do you want to learn today?'}
+            {lang === 'ar' ? 'استكشف المعرفة بالصوت المكاني والتركيز' : 'Explore Knowledge by Spatial Sound & Focus'}
           </h2>
           <p className="text-pretty text-sm text-muted-foreground md:text-base">
             {lang === 'ar'
-              ? 'ارفع ملف PDF أو صورة كتاب أو اكتب أي موضوع — وسنحوّله لصوت واضح، وشرح مبسّط، واختبار تفاعلي.'
-              : 'Drop a PDF, textbook photo, or type any topic — turned into clear voice narration, easy-read notes, and an accessible quiz.'}
+              ? 'جرّب فهم منحنى رياضي بعينين مغمضتين خلال 15 ثانية، أو افتح مختبر الرسوم الدقيقة، أو ارفع درسك أدناه.'
+              : 'Try interpreting a STEM graph blindfolded in 15 seconds, open the exact offline Math Audio lab, or upload study notes below.'}
           </p>
         </div>
+
+        {/* 2-Card Signature Hero Strip (Blindfold Challenge + Offline Spatial STEM Lab) */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setChallengeOpen(true)}
+            className="group flex flex-col items-start gap-2 rounded-2xl border border-primary/50 bg-gradient-to-br from-primary/15 via-card to-card p-4 text-start shadow-md transition hover:border-primary hover:bg-primary/10"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                <Headphones className="size-3.5" aria-hidden="true" />
+                {lang === 'ar' ? 'تجربة 15 ثانية' : '15-SECOND DEMO'}
+              </span>
+              <EyeOff className="size-4 text-primary transition-transform group-hover:scale-110" aria-hidden="true" />
+            </div>
+            <span className="text-base font-bold text-foreground">
+              {lang === 'ar' ? 'تحدّي الـ 15 ثانية بعينين مغمضتين' : '15-Second Blindfold Challenge'}
+            </span>
+            <span className="text-xs leading-relaxed text-muted-foreground">
+              {lang === 'ar'
+                ? 'ارتدِ سماعات الرأس واكتشف قمة وقاع منحنى مخفي بالصوت المكاني فقط — وقِس زمن الفهم ودقّتك.'
+                : 'Put on headphones, hear a hidden STEM curve in L/R stereo, and measure your blindfolded comprehension time.'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMode('lab')}
+            className="group flex flex-col items-start gap-2 rounded-2xl border border-accent/45 bg-gradient-to-br from-accent/15 via-card to-card p-4 text-start shadow-md transition hover:border-accent hover:bg-accent/10"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
+                <FunctionSquare className="size-3.5" aria-hidden="true" />
+                {lang === 'ar' ? 'دقيق · دون إنترنت' : 'OFFLINE · EXACT MATH'}
+              </span>
+              <Sparkles className="size-4 text-accent transition-transform group-hover:scale-110" aria-hidden="true" />
+            </div>
+            <span className="text-base font-bold text-foreground">
+              {lang === 'ar' ? 'مختبر الرسوم والمعادلات بالصوت المكاني' : 'Spatial STEM Graph & Data Lab'}
+            </span>
+            <span className="text-xs leading-relaxed text-muted-foreground">
+              {lang === 'ar'
+                ? 'حوّل أي معادلة أو جدول بيانات لصوت ستيريو مع قراءة البيانات الخام وتصدير Tactile SVG التفاعلي.'
+                : 'Sonify equations & CSV charts offline with Read Raw Data verification and touchable Tactile SVG sheets.'}
+            </span>
+          </button>
+        </div>
+
+        <BlindfoldChallengeModal open={challengeOpen} onClose={() => setChallengeOpen(false)} />
 
         {/* Unified Prompt + File Dropzone */}
         <div
