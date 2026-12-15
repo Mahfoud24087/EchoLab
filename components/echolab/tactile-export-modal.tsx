@@ -15,6 +15,7 @@ interface TouchPoint {
   label: string
   pan: number
   normY: number
+  chimeKind: 'max' | 'min' | 'intersection' | 'other'
 }
 
 export function TactileExportModal() {
@@ -70,6 +71,7 @@ export function TactileExportModal() {
           v,
           normY,
           pan: (u - 0.5) * 1.8,
+          chimeKind: lm.kind === 'max' || lm.kind === 'min' || lm.kind === 'intersection' ? lm.kind : 'other',
           label: `${kindLabel} (x = ${lm.x.toFixed(2)}, y = ${lm.y.toFixed(2)})`,
         }
       })
@@ -90,6 +92,7 @@ export function TactileExportModal() {
           v,
           normY,
           pan: (u - 0.5) * 1.8,
+          chimeKind: p.value === maxY ? 'max' : p.value === minY ? 'min' : 'other',
           label: `${p.label}: ${p.value}${snapshot.dataset.unit ? ` ${snapshot.dataset.unit}` : ''}`,
         }
       })
@@ -101,6 +104,7 @@ export function TactileExportModal() {
         v: r.y / 100,
         normY: 1 - r.y / 100,
         pan: (r.x / 100 - 0.5) * 1.8,
+        chimeKind: 'other' as const,
         label: `${r.name[lang]} — ${r.desc[lang]}`,
       }))
     }
@@ -133,21 +137,32 @@ export function TactileExportModal() {
       if (lastIdRef.current !== nearest.id || speakOut) {
         lastIdRef.current = nearest.id
         lastSoundRef.current = now
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate?.([22, 30, 22])
+        }
         void unlockAudio().then(() => {
           const eng = getAudioEngine()
-          eng.pluck(valueToFrequency(nearest!.normY, pentatonic), nearest!.pan)
+          // Tactile "tac-tac" double click + landmark harmonic chime
+          eng.click(nearest!.pan)
+          setTimeout(() => eng.click(nearest!.pan), 55)
+          eng.chime(nearest!.pan, nearest!.chimeKind)
         })
         if (speakOut) announce(nearest.label)
       }
     } else {
       lastIdRef.current = null
       setActiveSpot({ u, v })
-      if (now - lastSoundRef.current > 95) {
+      if (now - lastSoundRef.current > 85) {
         lastSoundRef.current = now
         const normY = 1 - v
         const pan = (u - 0.5) * 1.8
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate?.(10)
+        }
         void unlockAudio().then(() => {
-          getAudioEngine().pluck(valueToFrequency(normY, pentatonic), pan)
+          const eng = getAudioEngine()
+          eng.click(pan)
+          eng.pluck(pan, valueToFrequency(normY, pentatonic), 0.15)
         })
       }
     }

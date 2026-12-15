@@ -635,12 +635,12 @@ export function StudyStudio() {
               <EyeOff className="size-4 text-primary transition-transform group-hover:scale-110" aria-hidden="true" />
             </div>
             <span className="text-base font-bold text-foreground">
-              {lang === 'ar' ? 'تحدّي الـ 15 ثانية بعينين مغمضتين' : '15-Second Blindfold Challenge'}
+              {lang === 'ar' ? 'تحدّي الـ 15 ثانية بعينين مغمضتين' : '15-Second Blindfold Audio Challenge'}
             </span>
             <span className="text-xs leading-relaxed text-muted-foreground">
               {lang === 'ar'
-                ? 'ارتدِ سماعات الرأس واكتشف قمة وقاع منحنى مخفي بالصوت المكاني فقط — وقِس زمن الفهم ودقّتك.'
-                : 'Put on headphones, hear a hidden STEM curve in L/R stereo, and measure your blindfolded comprehension time.'}
+                ? 'ارتدِ سماعات الرأس واكتشف اتجاه الصوت (صاعد/هابط/موجة) بأذنيك فقط — لا يتطلب أي معرفة بالرياضيات.'
+                : 'Put on headphones and identify rising, dipping, or waving sound patterns by ear — no math knowledge needed.'}
             </span>
           </button>
 

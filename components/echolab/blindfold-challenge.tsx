@@ -188,7 +188,8 @@ export function BlindfoldChallengeModal({ open, onClose }: { open: boolean; onCl
       const pan = u * 2 - 1
       const normY = (vals[step] - minY) / span
       setPanPct(Math.round(u * 100))
-      eng.pluck(valueToFrequency(normY, pentatonic), pan)
+      eng.pluck(pan, valueToFrequency(normY, pentatonic), 0.22)
+      if (step === Math.floor(steps / 2)) eng.click(0)
       step++
     }, 85)
   }, [round, unlockAudio, stopSweep, pentatonic])

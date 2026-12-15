@@ -241,7 +241,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     unlockAudio()
     const eng = getAudioEngine()
     const freq = valueToFrequency(idx / 3, true)
-    eng.pluck(freq, (idx - 1.5) * 0.55)
+    eng.pluck((idx - 1.5) * 0.55, freq, 0.36)
     spawnRipple(window.innerWidth / 2, window.innerHeight / 2, idx % 2 === 0 ? 'amber' : 'cyan')
   }
 
@@ -253,7 +253,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     notes.forEach((norm, idx) => {
       setTimeout(() => {
         const freq = valueToFrequency(norm, true)
-        eng.pluck(freq, (idx - 1.5) * 0.6)
+        eng.pluck((idx - 1.5) * 0.6, freq, 0.42)
         pulseRef.current = 1.4
         spawnRipple(
           window.innerWidth * (0.2 + idx * 0.2),
