@@ -339,8 +339,11 @@ export function BlindfoldChallengeModal({ open, onClose }: { open: boolean; onCl
               <EyeOff className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 id="blindfold-challenge-title" className="text-base font-bold sm:text-lg">
-                {lang === 'ar' ? 'تحدّي الـ 15 ثانية بالصوت المكاني' : '15-Second Blindfold Spatial Challenge'}
+              <h2 id="blindfold-challenge-title" className="flex flex-wrap items-center gap-2 text-base font-bold sm:text-lg">
+                <span>{lang === 'ar' ? 'تحدّي الـ 15 ثانية بالصوت المكاني' : '15-Second Blindfold Spatial Challenge'}</span>
+                <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+                  {lang === 'ar' ? 'مسار المكفوفين · تجريبي Beta' : 'Blind Track · Beta'}
+                </span>
               </h2>
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Headphones className="size-3.5 text-primary" aria-hidden="true" />

@@ -19,6 +19,9 @@ export function AccessibilityModal() {
     setReadingRuler,
     switchScan,
     setSwitchScan,
+    eyeControl,
+    setEyeControl,
+    lang,
     textScale,
     setTextScale,
     motion,
@@ -129,6 +132,27 @@ export function AccessibilityModal() {
               type="checkbox"
               checked={readingRuler}
               onChange={(e) => setReadingRuler(e.target.checked)}
+              className="mt-1 size-4 accent-primary"
+            />
+          </label>
+          <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-primary/45 bg-primary/5 p-3">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-semibold text-foreground">
+                {lang === 'ar' ? 'التحكم بالعينين والرمش بالكاميرا (بلا حركة وبلا كلام)' : 'Eyes-Only & Head-Blink Camera Control (No Hands / No Speech)'}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {lang === 'ar'
+                  ? 'يعمل 100% محلياً على جهازك بـ MediaPipe: مسح تلقائي + نظرة يمين/يسار + رمش للنقر + كيبورد الرمش + التقاط صفحات الدرس.'
+                  : 'Runs 100% on-device via MediaPipe: Auto-Scan + Eye Glance + Blink-to-Click + Row-Column Blink Keyboard + 1-Blink Page Capture.'}
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={eyeControl}
+              onChange={(e) => {
+                setEyeControl(e.target.checked)
+                if (e.target.checked) setA11yOpen(false)
+              }}
               className="mt-1 size-4 accent-primary"
             />
           </label>

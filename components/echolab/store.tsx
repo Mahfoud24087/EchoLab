@@ -30,12 +30,28 @@ import type { CompiledFn } from '@/lib/echolab/math-eval'
 export type Theme = 'studio' | 'contrast' | 'light'
 export type Mode = 'study' | 'lab'
 export type LabSubMode = 'equations' | 'charts' | 'draw'
+export type EyeControlMode = 'eyes-only' | 'head-pointer'
 export type Speed = 0.5 | 1 | 1.5
 export type TextScale = 100 | 115 | 130
 export type MotionPref = 'system' | 'reduce'
 export type Verbosity = 'concise' | 'detailed'
 
 const KEY_STORAGE = 'echolab:gemini'
+const SAVED_LESSONS_KEY = 'echolab:saved-lessons'
+const PRESET_IDS = new Set(STUDY_PRESETS.map((p) => p.id))
+
+function serializeLessons(all: StudyMaterial[]): string {
+  const custom = all
+    .filter((m) => !PRESET_IDS.has(m.id))
+    .slice(0, 10)
+    .map((m) => ({
+      ...m,
+      // Omit binary Uint8Array inkGrid & huge dataUrls (> 450KB) to keep localStorage fast & reliable
+      imageAnalysis: undefined,
+      imageUrl: m.imageUrl && m.imageUrl.length > 450_000 ? undefined : m.imageUrl,
+    }))
+  return JSON.stringify(custom)
+}
 
 export interface EquationState {
   fExpr: string
@@ -84,6 +100,12 @@ interface Store {
   setReadingRuler: (r: boolean) => void
   switchScan: boolean
   setSwitchScan: (s: boolean) => void
+  eyeControl: boolean
+  setEyeControl: (v: boolean) => void
+  eyeMode: EyeControlMode
+  setEyeMode: (m: EyeControlMode) => void
+  blinkKeyboardOpen: boolean
+  setBlinkKeyboardOpen: (open: boolean) => void
   progress: {
     lessonsStudied: number
     quizzesAnswered: number
@@ -122,6 +144,7 @@ interface Store {
   material: StudyMaterial
   setMaterialId: (id: string) => void
   addMaterial: (m: StudyMaterial) => void
+  deleteMaterial: (id: string) => void
   studyRegionId: string
   setStudyRegionId: (id: string) => void
   // equations
@@ -185,6 +208,13 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
   const [dyslexia, setDyslexia] = useState(false)
   const [readingRuler, setReadingRuler] = useState(false)
   const [switchScan, setSwitchScan] = useState(false)
+  const [eyeControl, setEyeControlState] = useState(false)
+  const [eyeMode, setEyeMode] = useState<EyeControlMode>('eyes-only')
+  const [blinkKeyboardOpen, setBlinkKeyboardOpen] = useState(false)
+  const setEyeControl = useCallback((v: boolean) => {
+    setEyeControlState(v)
+    if (!v) setBlinkKeyboardOpen(false)
+  }, [])
   const [progress, setProgress] = useState({
     lessonsStudied: 0,
     quizzesAnswered: 0,
@@ -429,6 +459,23 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
   const material = materials.find((m) => m.id === materialId) ?? materials[0]
   const [studyRegionId, setStudyRegionId] = useState(material.regions[0]?.id ?? '')
 
+  // Hydrate persistent My Saved Lessons locker on mount (client-only)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_LESSONS_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as StudyMaterial[]
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const valid = parsed.filter((m) => m && typeof m.id === 'string' && m.title?.en && !PRESET_IDS.has(m.id))
+        if (valid.length > 0) {
+          setMaterials((prev) => [...valid, ...prev.filter((x) => !valid.some((v) => v.id === x.id))])
+        }
+      }
+    } catch {
+      /* ignore corrupt storage */
+    }
+  }, [])
+
   const setMaterialId = useCallback(
     (id: string) => {
       stopSpeaking()
@@ -441,10 +488,30 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
   )
   const addMaterial = useCallback((m: StudyMaterial) => {
     stopSpeaking()
-    setMaterials((prev) => [m, ...prev.filter((x) => x.id !== m.id)])
+    setMaterials((prev) => {
+      const next = [m, ...prev.filter((x) => x.id !== m.id)]
+      try {
+        localStorage.setItem(SAVED_LESSONS_KEY, serializeLessons(next))
+      } catch {
+        /* storage quota full */
+      }
+      return next
+    })
     setMaterialIdState(m.id)
     setLauncherOpen(false)
     setStudyRegionId(m.regions[0]?.id ?? '')
+  }, [])
+  const deleteMaterial = useCallback((id: string) => {
+    if (PRESET_IDS.has(id)) return
+    setMaterials((prev) => {
+      const next = prev.filter((x) => x.id !== id)
+      try {
+        localStorage.setItem(SAVED_LESSONS_KEY, serializeLessons(next))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
   }, [])
 
   // ---------- equations ----------
@@ -567,6 +634,12 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
     setReadingRuler,
     switchScan,
     setSwitchScan,
+    eyeControl,
+    setEyeControl,
+    eyeMode,
+    setEyeMode,
+    blinkKeyboardOpen,
+    setBlinkKeyboardOpen,
     progress,
     recordLesson,
     recordQuiz,
@@ -599,6 +672,7 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
     material,
     setMaterialId,
     addMaterial,
+    deleteMaterial,
     studyRegionId,
     setStudyRegionId,
     equation,

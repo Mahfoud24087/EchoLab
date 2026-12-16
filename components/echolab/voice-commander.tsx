@@ -43,6 +43,7 @@ export function VoiceCommander() {
     setA11yOpen,
     setExportOpen,
     setSpeechMuted,
+    setEyeControl,
     recordVoiceCommand,
     isSpeaking,
     announce,
@@ -121,6 +122,16 @@ export function VoiceCommander() {
         setLauncherOpen(false)
         emitAppCommand('open-tab', 'quiz')
         setTimeout(() => emitAppCommand('quiz-read'), 80)
+        return
+      }
+      if (has('eye control', 'camera control', 'blink control', 'شغل الكاميرا', 'تحكم بالعين', 'التحكم بالعين', 'افتح الكاميرا')) {
+        setEyeControl(true)
+        announce(lang === 'ar' ? 'تم تفعيل التحكم بالعينين والرمش بالكاميرا.' : 'Eyes-only and blink camera control enabled.')
+        return
+      }
+      if (has('stop camera', 'close camera', 'disable eye', 'اوقف الكاميرا', 'اغلق الكاميرا', 'اطفئ الكاميرا')) {
+        setEyeControl(false)
+        announce(lang === 'ar' ? 'تم إيقاف التحكم بالكاميرا.' : 'Camera control disabled.')
         return
       }
       if (has('open quiz', 'start quiz', 'quiz me', 'افتح الاختبار', 'ابدا الاختبار', 'اختبرني', 'الاختبار')) {

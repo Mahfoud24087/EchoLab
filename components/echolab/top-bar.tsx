@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { AudioWaveform, BookOpen, FunctionSquare, SlidersHorizontal, Sparkles, Volume2, VolumeX, WifiOff } from 'lucide-react'
+import { AudioWaveform, BookOpen, Eye, FunctionSquare, SlidersHorizontal, Sparkles, Volume2, VolumeX, WifiOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Btn, Segmented } from './ui'
 import { useStore, type Mode } from './store'
@@ -17,7 +17,7 @@ const subscribe = (cb: () => void) => {
 }
 
 export function TopBar({ onShowIntro }: { onShowIntro?: () => void }) {
-  const { t, mode, setMode, speechMuted, setSpeechMuted, lang, setLang, setA11yOpen, setLauncherOpen } = useStore()
+  const { t, mode, setMode, speechMuted, setSpeechMuted, lang, setLang, setA11yOpen, setLauncherOpen, eyeControl, setEyeControl } = useStore()
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true)
 
   const modes: { id: Mode; label: string; icon: typeof BookOpen }[] = [
@@ -84,6 +84,16 @@ export function TopBar({ onShowIntro }: { onShowIntro?: () => void }) {
       </nav>
 
       <div className="flex items-center gap-2">
+        <Btn
+          size="sm"
+          variant={eyeControl ? 'primary' : 'outline'}
+          aria-pressed={eyeControl}
+          onClick={() => setEyeControl(!eyeControl)}
+          aria-label={lang === 'ar' ? 'التحكم بالعينين والرمش عبر الكاميرا' : 'Eyes-Only & Blink Camera Control'}
+        >
+          <Eye className="size-4" aria-hidden="true" />
+          <span className="hidden md:inline">{lang === 'ar' ? 'تحكم بالعين' : 'Eye Nav'}</span>
+        </Btn>
         <VoiceCommander />
         <Btn
           size="sm"

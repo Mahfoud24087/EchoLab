@@ -5,15 +5,18 @@ import {
   AlertCircle,
   ArrowLeft,
   BookOpen,
+  Camera,
   Code2,
   Download,
   Eye,
   EyeOff,
   FileText,
   FileUp,
+  FolderOpen,
   FunctionSquare,
   Headphones,
   HeartPulse,
+  Keyboard,
   Languages,
   Loader2,
   Mic,
@@ -22,6 +25,7 @@ import {
   Pencil,
   Sparkles,
   Square,
+  Trash2,
   Volume2,
   X as CloseIcon,
 } from 'lucide-react'
@@ -188,6 +192,10 @@ export function StudyStudio() {
     material,
     setMaterialId,
     addMaterial,
+    deleteMaterial,
+    eyeControl,
+    setEyeControl,
+    setBlinkKeyboardOpen,
     studyRegionId,
     setStudyRegionId,
     speechRate,
@@ -218,7 +226,27 @@ export function StudyStudio() {
   materialRef.current = material
   const attachBtnRef = useRef<HTMLButtonElement>(null)
   const recRef = useRef<Rec | null>(null)
-  const handleLearnRef = useRef<() => Promise<void>>(null)
+  const handleLearnRef = useRef<(override?: { text?: string; imageDataUrl?: string }) => Promise<void>>(null)
+
+  useEffect(() => {
+    const onCameraSnap = (e: Event) => {
+      const dataUrl = (e as CustomEvent<{ dataUrl?: string }>).detail?.dataUrl
+      if (dataUrl) void handleLearnRef.current?.({ imageDataUrl: dataUrl })
+    }
+    const onBlinkLearn = (e: Event) => {
+      const text = (e as CustomEvent<{ text?: string }>).detail?.text
+      if (text) {
+        setInputText(text)
+        void handleLearnRef.current?.({ text })
+      }
+    }
+    window.addEventListener('echolab:camera-snap', onCameraSnap)
+    window.addEventListener('echolab:blink-learn', onBlinkLearn)
+    return () => {
+      window.removeEventListener('echolab:camera-snap', onCameraSnap)
+      window.removeEventListener('echolab:blink-learn', onBlinkLearn)
+    }
+  }, [])
 
   useEffect(() => {
     const onCmd = (e: Event) => {
@@ -383,18 +411,26 @@ export function StudyStudio() {
     }
   }
 
-  const handleLearn = async () => {
-    if (!attachedFile && !inputText.trim()) return
+  const handleLearn = async (override?: { text?: string; imageDataUrl?: string }) => {
+    const overrideText = override?.text?.trim()
+    const overrideImg = override?.imageDataUrl
+    if (!overrideImg && !overrideText && !attachedFile && !inputText.trim()) return
     setBusy(true)
     setErrorMsg(null)
 
     let studyKind: 'image' | 'text' = 'text'
     let payloadImage: string | undefined
-    let payloadText = inputText.trim()
+    let payloadText = overrideText ?? inputText.trim()
     let pixelAnalysis: ImageAnalysisResult | undefined
 
     try {
-      if (attachedFile?.kind === 'pdf' && attachedFile.file) {
+      if (overrideImg) {
+        studyKind = 'image'
+        payloadImage = overrideImg
+      } else if (overrideText) {
+        studyKind = 'text'
+        payloadText = overrideText
+      } else if (attachedFile?.kind === 'pdf' && attachedFile.file) {
         const fd = new FormData()
         fd.append('file', attachedFile.file)
         const pdfRes = await fetch('/api/extract-pdf', { method: 'POST', body: fd })
@@ -553,68 +589,53 @@ export function StudyStudio() {
 
   // ==================== 1. CALM WELCOME LAUNCHER ====================
   if (launcherOpen) {
-    const starterIds = ['blind-echolocation', 'dyslexia-reading', 'motor-voice-control']
-    const starters = materials.filter((m) => starterIds.includes(m.id) || m.id.startsWith('ai-')).slice(0, 6)
+    const starterIds = ['motor-voice-control', 'dyslexia-reading', 'blind-echolocation']
+    const starters = starterIds
+      .map((id) => materials.find((m) => m.id === id))
+      .filter((m): m is StudyMaterial => Boolean(m))
+    const savedLessons = materials.filter(
+      (m) => m.id.startsWith('ai-') || m.id.startsWith('custom-') || m.id.startsWith('img-'),
+    )
 
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-4 md:py-10">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-4 md:py-8">
         <div className="flex flex-col gap-2 text-center">
           <h2 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-            {lang === 'ar' ? 'استكشف المعرفة بالصوت المكاني والتركيز' : 'Explore Knowledge by Spatial Sound & Focus'}
+            {lang === 'ar' ? 'تعلّم بلا حواجز — بالعينين والصوت والتركيز' : 'Learn Without Barriers — By Eyes, Sound & Focus'}
           </h2>
           <p className="text-pretty text-sm text-muted-foreground md:text-base">
             {lang === 'ar'
-              ? 'جرّب فهم منحنى رياضي بعينين مغمضتين خلال 15 ثانية، أو افتح مختبر الرسوم الدقيقة، أو ارفع درسك أدناه.'
-              : 'Try interpreting a STEM graph blindfolded in 15 seconds, open the exact offline Math Audio lab, or upload study notes below.'}
+              ? 'تحكّم بالتطبيق بالعينين والرمش دون حركة ودون كلام، أو اقرأ بأريحية لعُسر القراءة، أو ارفع أي درس لتتكيّف المنصة معه.'
+              : 'Navigate & revise with Eyes-Only Blink Control (no hands, no speech), read calmly with Dyslexia focus tools, or upload any lesson below.'}
           </p>
         </div>
 
-        {/* 3-Card Signature Hero Strip (Blindfold Challenge + Offline Spatial STEM Lab + Draw-to-Sound Pad) */}
+        {/* 3-Card Signature Hero Strip: Eyes-Only Control + Draw-to-Sound Pad + Blindfold Challenge (Beta) */}
         <div className="grid gap-3 sm:grid-cols-3">
           <button
             type="button"
-            onClick={() => setChallengeOpen(true)}
-            className="group flex flex-col items-start gap-2 rounded-2xl border border-primary/50 bg-gradient-to-br from-primary/15 via-card to-card p-4 text-start shadow-md transition hover:border-primary hover:bg-primary/10"
+            onClick={() => setEyeControl(!eyeControl)}
+            className={cn(
+              'group flex flex-col items-start gap-2 rounded-2xl border p-4 text-start shadow-md transition',
+              eyeControl
+                ? 'border-primary bg-primary/20'
+                : 'border-primary/50 bg-gradient-to-br from-primary/15 via-card to-card hover:border-primary hover:bg-primary/10',
+            )}
           >
             <div className="flex w-full items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
-                <Headphones className="size-3.5" aria-hidden="true" />
-                {lang === 'ar' ? 'تجربة 15 ثانية' : '15-SECOND DEMO'}
+                <Eye className="size-3.5" aria-hidden="true" />
+                {lang === 'ar' ? 'بلا حركة وبلا كلام' : 'NO HANDS · NO SPEECH'}
               </span>
-              <EyeOff className="size-4 text-primary transition-transform group-hover:scale-110" aria-hidden="true" />
+              <Camera className="size-4 text-primary transition-transform group-hover:scale-110" aria-hidden="true" />
             </div>
             <span className="text-sm font-bold text-foreground sm:text-base">
-              {lang === 'ar' ? 'تحدّي الـ 15 ثانية بعينين مغمضتين' : '15-Second Blindfold Challenge'}
+              {lang === 'ar' ? 'التحكم بالعينين والرمش بالكاميرا' : 'Eyes-Only & Blink Camera Control'}
             </span>
             <span className="text-xs leading-relaxed text-muted-foreground">
               {lang === 'ar'
-                ? 'اكتشف اتجاه الصوت (صاعد/هابط/موجة) بأذنيك فقط — بلا أي شرط للرياضيات.'
-                : 'Hear rising, dipping, or waving sound patterns blindfolded — no math needed.'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setLabSubMode('equations')
-              setMode('lab')
-            }}
-            className="group flex flex-col items-start gap-2 rounded-2xl border border-accent/45 bg-gradient-to-br from-accent/15 via-card to-card p-4 text-start shadow-md transition hover:border-accent hover:bg-accent/10"
-          >
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
-                <FunctionSquare className="size-3.5" aria-hidden="true" />
-                {lang === 'ar' ? 'دقيق · دون إنترنت' : 'OFFLINE · EXACT'}
-              </span>
-              <Sparkles className="size-4 text-accent transition-transform group-hover:scale-110" aria-hidden="true" />
-            </div>
-            <span className="text-sm font-bold text-foreground sm:text-base">
-              {lang === 'ar' ? 'مختبر الرسوم والمعادلات الصوتية' : 'Spatial Graph & Data Lab'}
-            </span>
-            <span className="text-xs leading-relaxed text-muted-foreground">
-              {lang === 'ar'
-                ? 'حوّل أي معادلة أو بيانات لصوت ستيريو مع البيانات الخام وورقة برايل SVG.'
-                : 'Sonify equations & CSV charts offline with raw data & touchable Braille SVG.'}
+                ? 'محلي 100%: تنقّل بنظرة العين، انقر بالرمش، اكتب بكيبورد الرمش، والتقط صفحة كتابك برمشة!'
+                : '100% on-device: eye-glance & blink navigation, Row-Column Blink Keyboard, and 1-blink camera page snap.'}
             </span>
           </button>
 
@@ -638,8 +659,29 @@ export function StudyStudio() {
             </span>
             <span className="text-xs leading-relaxed text-muted-foreground">
               {lang === 'ar'
-                ? 'ارسم أي شكل أو حرف أو منحنى، اسمعه فوراً، المسه صوتياً واطبعه كورقة برايل.'
-                : 'Sketch any curve, shape, or letter — hear it live, feel by touch, and print for Braille.'}
+                ? 'ارسم أي منحنى أو شكل أو حرف (بيدك أو بحركة رأسك)، اسمعه فوراً، واطبعه لمسياً.'
+                : 'Sketch curves, shapes, or letters (by hand or head pointer) — hear live stereo & print for Braille.'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setChallengeOpen(true)}
+            className="group flex flex-col items-start gap-2 rounded-2xl border border-accent/45 bg-gradient-to-br from-accent/15 via-card to-card p-4 text-start shadow-md transition hover:border-accent hover:bg-accent/10"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+                {lang === 'ar' ? 'مسار المكفوفين · تجريبي Beta' : 'BLIND TRACK · BETA'}
+              </span>
+              <Headphones className="size-4 text-accent transition-transform group-hover:scale-110" aria-hidden="true" />
+            </div>
+            <span className="text-sm font-bold text-foreground sm:text-base">
+              {lang === 'ar' ? 'تحدّي الـ 15 ثانية بالصوت المكاني' : '15-Second Blindfold Challenge'}
+            </span>
+            <span className="text-xs leading-relaxed text-muted-foreground">
+              {lang === 'ar'
+                ? 'تجربة صوتية مبكرة (قيد التطوير المستمر): اكتشف شكل المنحنى بالأذن فقط دون رؤية.'
+                : 'Active beta prototype: hear & identify hidden STEM curves by stereo sound alone.'}
             </span>
           </button>
         </div>
@@ -701,6 +743,10 @@ export function StudyStudio() {
                 <Mic aria-hidden="true" />
                 {listening ? t.listening : lang === 'ar' ? 'تحدّث بالصوت' : 'Speak'}
               </Btn>
+              <Btn size="sm" variant="outline" onClick={() => setBlinkKeyboardOpen(true)}>
+                <Keyboard aria-hidden="true" />
+                {lang === 'ar' ? 'كيبورد الرمش' : 'Blink Keyboard'}
+              </Btn>
               <input
                 ref={fileRef}
                 type="file"
@@ -715,7 +761,7 @@ export function StudyStudio() {
               />
             </div>
 
-            <Btn variant="primary" size="md" disabled={busy || (!attachedFile && !inputText.trim())} onClick={handleLearn}>
+            <Btn variant="primary" size="md" disabled={busy || (!attachedFile && !inputText.trim())} onClick={() => void handleLearn()}>
               {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
               {busy ? t.transforming : lang === 'ar' ? 'ابدأ التعلّم' : 'Start Learning'}
             </Btn>
@@ -729,10 +775,60 @@ export function StudyStudio() {
           </p>
         )}
 
+        {/* Persistent My Saved Lessons Locker (zero OS file picker needed for Eyes-Only revision!) */}
+        <section id="saved-lessons-locker" className="flex flex-col gap-2 rounded-2xl border border-border bg-card/70 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
+              <FolderOpen className="size-4 text-primary" aria-hidden="true" />
+              <span>{lang === 'ar' ? 'خزانة دروسي المحفوظة (للمراجعة بالعينين فقط)' : 'My Saved Lessons Locker (Eyes-Only Revision)'}</span>
+            </h3>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {savedLessons.length} {lang === 'ar' ? 'محفوظ محلياً' : 'saved on device'}
+            </span>
+          </div>
+          {savedLessons.length === 0 ? (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {lang === 'ar'
+                ? 'أي ملف PDF أو صورة أو درس ترفعه (أو يجهّزه المعلّم لك) يُحفظ هنا تلقائياً لتراجعه لاحقاً بالعينين فقط دون الحاجة لنافذة ملفات النظام.'
+                : 'Any PDF, photo, or custom lesson uploaded by you or a teacher saves here automatically so you can open and revise it later with Eyes-Only Blink Control—no OS file picker needed.'}
+            </p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+              {savedLessons.map((m) => (
+                <div key={m.id} className="group relative flex items-stretch gap-1 rounded-xl border border-primary/35 bg-background/80 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMaterialId(m.id)
+                      recordLesson()
+                    }}
+                    className="flex flex-1 flex-col items-start gap-1 rounded-lg p-2.5 text-start transition-colors hover:bg-primary/10"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary">
+                      <CategoryIcon category={m.category} />
+                      {m.subject[lang]}
+                    </span>
+                    <span className="line-clamp-2 text-xs font-semibold text-foreground sm:text-sm">{m.title[lang]}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-eye-ignore="true"
+                    aria-label={lang === 'ar' ? `حذف ${m.title.ar}` : `Delete ${m.title.en}`}
+                    onClick={() => deleteMaterial(m.id)}
+                    className="self-start rounded-lg p-1.5 text-muted-foreground opacity-70 hover:bg-destructive/15 hover:text-destructive hover:opacity-100"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* 3 Clean Starter Cards */}
         <div className="flex flex-col gap-2">
           <p className="text-center text-xs font-medium text-muted-foreground">
-            {lang === 'ar' ? 'أو جرّب أحد الدروس التفاعلية الجاهزة:' : 'Or explore a ready interactive lesson:'}
+            {lang === 'ar' ? 'أو جرّب أحد مسارات التعلّم الجاهزة:' : 'Or explore a ready accessibility track:'}
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
             {starters.map((m) => (
@@ -745,10 +841,17 @@ export function StudyStudio() {
                 }}
                 className="flex flex-col items-start gap-1.5 rounded-xl border border-border bg-card p-4 text-start transition-colors hover:border-primary hover:bg-primary/5"
               >
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
-                  <CategoryIcon category={m.category} />
-                  {m.subject[lang]}
-                </span>
+                <div className="flex w-full items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                    <CategoryIcon category={m.category} />
+                    {m.subject[lang]}
+                  </span>
+                  {m.id === 'blind-echolocation' && (
+                    <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-amber-300">
+                      {lang === 'ar' ? 'تجريبي Beta' : 'Beta'}
+                    </span>
+                  )}
+                </div>
                 <span className="text-sm font-semibold text-foreground">{m.title[lang]}</span>
               </button>
             ))}

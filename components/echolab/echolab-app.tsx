@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react'
 import { BarChart3, CheckCircle2, Download, Eye, EyeOff, FunctionSquare, Headphones, Pencil, Table2 } from 'lucide-react'
 import { AccessibilityModal } from './accessibility-modal'
 import { BlindfoldCurtain } from './blindfold-curtain'
+import { BlinkKeyboardOverlay } from './blink-keyboard'
 import { ChartControls } from './chart-controls'
 import { ChartStage } from './chart-stage'
 import { DrawPadStage } from './draw-pad-stage'
 import { EquationControls } from './equation-controls'
 import { EquationStage } from './equation-stage'
+import { EyeBlinkController } from './eye-blink-controller'
 import { IntroGate } from './intro-gate'
 import { PwaRegister } from './pwa-register'
 import { ReadingRulerOverlay } from './reading-ruler'
@@ -104,6 +106,9 @@ function Workspace() {
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
                       <CheckCircle2 className="size-3" aria-hidden="true" />
                       {lang === 'ar' ? 'محسوب بدقة · يعمل دون إنترنت' : 'Offline exact · Zero latency'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                      {lang === 'ar' ? 'مسار المكفوفين · تجريبي Beta' : 'Blind Track · Beta'}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-normal text-muted-foreground">
                       <Headphones className="size-3 text-primary" aria-hidden="true" />
@@ -211,6 +216,8 @@ function Workspace() {
       <BlindfoldCurtain />
       <ReadingRulerOverlay />
       <SwitchScanner />
+      <EyeBlinkController />
+      <BlinkKeyboardOverlay />
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {liveMessage}
       </div>

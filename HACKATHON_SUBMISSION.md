@@ -11,50 +11,43 @@
 ## 1. Devpost Submission Copy
 
 ### Project Name
-**EchoLab — Offline-First Spatial Audio STEM & Adaptive Accessible Learning Studio**
+**EchoLab — Eyes-Only, Dyslexia-First & Adaptive Accessible Learning Studio**
 
 ### Tagline
-*Learn Without Barriers. By Sound & Focus.* A free, zero-install, offline-capable web studio that turns equations, hand-drawn sketches, uploaded graphs, anatomy diagrams, code, and literature into real spatial audio, touchable Braille Tactile SVGs, dyslexia-friendly reading, and voice/switch-assisted learning.
+*Learn Without Barriers — By Eyes, Sound & Focus.* A free, zero-install, privacy-first web studio replacing \$10,000 eye-tracking AAC hardware and inaccessible textbooks with on-device Eyes-Only Blink Navigation, Row-Column Blink Typing, Dyslexia Reading Tools, and an Adaptive Subject Studio.
 
 ### Inspiration & Sustainability (UN SDG 4 & SDG 10)
-In under-resourced schools across **Mauritania, North/West Africa, and developing regions**, assistive hardware like refreshable Braille displays ($2,000–$5,000) and proprietary screen-reader STEM add-ons are out of reach. Blind, low-vision, dyslexic, and motor-impaired students are routinely excluded from graphs, science diagrams, and coding labs.
+In under-resourced classrooms across **Mauritania, North/West Africa, and developing regions**, eye-tracking AAC devices (like Tobii Dynavox, \$5,000–\$15,000) and specialized dyslexia/Braille software are unaffordable. Students who cannot move their hands or speak—or who struggle with dyslexia—are left behind.
 
-**EchoLab** directly advances **UN SDG 4 (Quality Education)** and **UN SDG 10 (Reduced Inequalities)**:
-- **Zero-Cost & Zero-Install:** Runs in any modern browser on low-end phones or school laptops, with PWA offline caching (`public/sw.js`) and low-bandwidth (`Save-Data` / `2G`) image skipping.
-- **Replaces Expensive Hardware:** Everyday headphones become a 3D spatial graph explorer, and standard printers/swell paper receive embosser-ready **Tactile SVG** sheets (including Brain anatomy, equations, and freehand teacher sketches).
-- **Reusable by Teachers:** Educators can sketch any shape on the **Draw-to-Sound Pad**, upload a textbook photo, or paste equations/CSV data and immediately generate audible, touchable, and Braille-printable learning materials.
+**EchoLab** advances **UN SDG 4 (Quality Education)** and **UN SDG 10 (Reduced Inequalities)**:
+- **Zero-Cost & Zero-Install:** Works in any browser on an ordinary laptop or phone webcam with **100% on-device MediaPipe processing** (zero video uploaded, zero subscription).
+- **Reusable by Teachers & Families:** Teachers can upload PDFs/photos into a student's persistent **My Saved Lessons Locker** or sketch shapes on the **Draw-to-Sound Pad**, enabling independent revision anytime.
 
-### Core Signature Innovations (Why EchoLab ≠ Generic AI Chat)
-1. **15-Second Blindfold Spatial Challenge (Offline):**
-   - Judges close their eyes and identify real curves (`0.25x² − 2`, `0.6x`, `sin(x)`) purely from continuous gliding stereo audio (`L ◀━━●━━▶ R`, `220–880 Hz`), axis clicks, and valley/peak chimes—measuring comprehension speed in seconds and revealing a synced live curve trace.
-2. **Draw-to-Sound & Tactile Pad (Offline):**
-   - Teachers or learners draw any freehand curve, shape, or tactile letter (`Wave`, `Mountain & Valley`, `Heart`, `Letter A`) with **live stereo pitch while drawing**, switch to **Touch-to-Hear** mode (blank canvas silent, strokes play distinct solid/dashed tactile audio + vibration), export/print directly as a **Braille Tactile SVG sheet**, or click **Explain My Drawing with AI**.
-3. **Exact Offline Spatial STEM Lab (`Math Audio`) & Pixel-Exact Tactile SVG:**
-   - Evaluates functions (`f(x)`, `g(x)`) and data charts deterministically offline with **`Read raw data`** verification.
-   - Inside **Tactile SVG Export Preview**, blank paper stays silent, solid curves glide continuously, dashed lines produce bumpy tactile ticks, and landmarks (`■`, `▽`, `▲`, `○`) snap pixel-accurately with double `"tac-tac"` clicks and chimes before printing.
-4. **Universal Adaptive Study Studio (`Learn`) + Client-Side Pixel Vision:**
-   - **Image-to-Sound & Touch-to-Hear Ink:** Uploading a graph photo (like `x² - y = 0` with Focus `F` and Directrix `d`) extracts the curve and colored markers directly from image pixels in `< 20 ms`, allowing direct stereo curve sweeping over the photo, touch-to-hear ink tracing, and one-click transfer into `Math Audio` & Braille SVG export.
-   - **Adaptive Subject Blueprints:** Anatomy topics render an interactive 6-lobe **Human Brain SVG** or AI-designed custom vector diagram (also exportable to Braille SVG); Programming topics launch a line-numbered **Audio Code Walkthrough Studio**; Literature/Language uploads launch a line-by-line breakdown preserving poets/authors verbatim.
-   - **EchoCast (2-Voice Spatial Podcast), Dyslexia Reading Ruler, Voice Commander (`V`), & Switch-Access Auto-Scan (`Space`):** Built end-to-end for blind, dyslexic, motor-impaired, and multilingual Arabic/English learners—with device-only private progress stats and zero external tracking.
-
-### Honest Limitations & Roadmap
-- **OCR & Scans:** Client-side Tesseract OCR (`ara+eng+fra` with adaptive contrast scaling) paired with pixel-vision geometry handles clean graphs and printed pages reliably; blurry scans or dense handwriting remain challenging and surface clear fallback notices.
-- **Voice & Screen Readers:** Neural Arabic/English TTS (`/api/tts`) requires internet access and gracefully falls back to browser speech offline; continuous `Voice Nav` works best on **Chrome and Edge** (Brave blocks Google's Web Speech API by default—EchoLab detects and warns the user). Screen-reader users (NVDA/VoiceOver/TalkBack) can mute EchoLab's TTS in the top bar while keeping Spatial Audio active.
-- **Roadmap:** Direct Bluetooth HID Braille display output, offline Whisper-WASM speech input, classroom teacher packs, and controlled blind-student comprehension benchmarks.
+### Flagship Production-Ready Pillars
+1. **Eyes-Only & Blink Camera Control (No Hands · No Head Movement · No Speech):**
+   - **Eyes-Only Mode:** Uses `@mediapipe/tasks-vision` FaceLandmarker locally in WebAssembly/WebGL for calm auto-scan, **iris eye-glance stepping** (`Look Right → Next`, `Look Left → Previous`), and **deliberate blink-to-click (`0.21s–0.92s`)** that safely filters out natural fast blinks and resting eye closure.
+   - **Head/Face Pointer Mode:** Smooth cursor + Blink/Dwell (`1.2s`) click + edge auto-scroll + **hands-free drawing** on the Draw-to-Sound Pad.
+   - **Solving the OS File Picker Trap:** Because web apps cannot control Windows/macOS file dialogs via webcam, EchoLab provides 3 trap-free eyes-only study paths: **(1) Persistent My Saved Lessons Locker**, **(2) 1-Blink Camera Page Capture** straight from the webcam, and **(3) Stephen-Hawking-Style Row-Column Eye-Blink Keyboard** (AR + EN + quick phrases + `Speak for Me` voice output).
+   - Paired with **Voice Commander (`V`)** and single-key **Switch-Access Auto-Scan (`Space`)**.
+2. **Dyslexia-Friendly Reading & Universal Adaptive Study Studio (`Learn`):**
+   - **Dyslexia Suite:** WCAG AAA High Contrast, `100%–130%` text scale, dyslexia spacing, **Easy Read** vs. **Detailed** toggle, live **Dyslexia Reading Ruler**, and **EchoCast** 2-voice spatial podcast.
+   - **Adaptive Blueprints (Beyond Generic AI Chat):** Uploading a graph photo (`x² - y = 0`) triggers real browser pixel-vision curve extraction (`Image-to-Sound`); asking about anatomy renders an interactive **6-Lobe Human Brain SVG** (or custom vector diagram); coding launches a line-numbered **Audio Code Walkthrough Studio**; literature preserves poets/authors verbatim in a line-by-line breakdown.
+3. **Spatial Audio & Tactile Braille Track *(Honest Active Beta)*:**
+   - Clearly labeled **`Beta`** inside EchoLab so judges see our engineering discipline: includes the **15-Second Blindfold Spatial Challenge**, **Draw-to-Sound & Tactile Pad**, and offline **`Math Audio` Lab** with **`Read raw data`** and **Touchable Tactile SVG Export**. Full professional screen-reader validation (NVDA/VoiceOver/TalkBack) is explicitly on our active roadmap.
 
 ---
 
 ## 2. Demo Video Script (< 3 Minutes — Target ~2:45)
 
-- **0:00 – 0:25 | The Problem & 15-Second Blindfold Hook (`0echolab.vercel.app`)**
-  - *Visual:* Open `https://0echolab.vercel.app`, show `Skip to App` focused first, enter workspace, and launch **15-Second Blindfold Challenge** (`Play Mystery Graph` → reveal synced curve).
-  - *Voiceover:* *"In schools from Mauritania to around the world, a $3,000 Braille display locks disabled students out of STEM graphs and modern classrooms. Watch how EchoLab lets anyone interpret a hidden curve in 15 seconds using only ordinary headphones—offline and free."*
-- **0:25 – 1:10 | Draw-to-Sound Pad & Pixel-Exact Touchable Tactile SVG**
-  - *Visual:* Open **Draw-to-Sound & Tactile Pad**, draw a mountain wave hearing live stereo pitch, switch to **Touch-to-Hear** showing silence on blank space vs sound on the line, click **Print Braille Sheet**, then show **Math Audio** (`Read raw data` + Tactile SVG preview snapping on intersection `■`).
-  - *Voiceover:* *"A teacher can sketch any curve, shape, or letter in three seconds, hand the screen to a blind student to explore by touch and sound, and print a Braille-ready swell-paper sheet—all deterministically offline."*
-- **1:10 – 2:05 | Universal Adaptive AI Studio (Parabola Photo → Brain Anatomy → Python Code)**
-  - *Visual:* Upload the `x² - y = 0` parabola image → click **Hear This Graph in Stereo** directly on the uploaded photo + show **Math & Braille Bridge**; then briefly show the designed **6-Lobe Human Brain SVG** and **Audio Code Walkthrough Studio** highlighting Python lines as it speaks.
-  - *Voiceover:* *"Unlike generic AI chatbots that only output walls of text, EchoLab adapts to every subject: graph photos become audible curves you can touch and print, anatomy topics become interactive tactile diagrams like this 6-lobe brain, and coding lessons narrate step-by-step."*
-- **2:05 – 2:45 | Dyslexia, Motor Accessibility, EchoCast & SDG 4 / 10 Closing**
-  - *Visual:* Toggle **Dyslexia Reading Ruler** and **Switch-Access Auto-Scan (`Space`)**, trigger **EchoCast** 2-voice spatial podcast (`Host` left / `Expert` right), and show the private on-device progress strip.
-  - *Voiceover:* *"With a Reading Ruler for dyslexia, Voice and Switch-Access control for motor disabilities, and bilingual EchoCast podcasts, EchoLab brings SDG 4 and SDG 10 to every browser—free, private, and built for every mind."*
+- **0:00 – 0:25 | The Real Problem (SDG 4 & SDG 10)**
+  - *Visual:* Open `https://0echolab.vercel.app`. Show `EN ⇄ عربي` toggle and enter workspace.
+  - *Voiceover:* *"For a student who cannot move or speak, a single Tobii eye-tracking system costs up to \$15,000—making inclusive education impossible in low-resource schools across Mauritania and the world. EchoLab turns any standard browser and laptop webcam into a free, private, adaptive learning studio."*
+- **0:25 – 1:25 | Showstopper: Eyes-Only & Blink Control (Zero Hands, Zero Speech, Zero Traps)**
+  - *Visual:* Click **Eye Nav** (`تحكم بالعين`) — show **`🔒 100% On-Device`** mini preview & live blink meter. Demonstrate Eyes-Only Auto-Scan + Blink-to-Click opening **Row-Column Blink Keyboard** (`كيبورد الرمش`) to send a lesson request + show **My Saved Lessons Locker** and **1-Blink Camera Page Snap** (solving the OS file picker trap!). Briefly toggle **Head Pointer** to draw a curve hands-free on **Draw-to-Sound Pad**.
+  - *Voiceover:* *"Using on-device MediaPipe—with zero video ever leaving the computer—students navigate by eye glance and deliberate blinks, type with a Stephen-Hawking-style Row-Column Blink Keyboard, and revise saved or camera-snapped lessons without ever getting trapped in an OS file dialog."*
+- **1:25 – 2:15 | Universal Adaptive Studio & Dyslexia Suite**
+  - *Visual:* Upload the `x² - y = 0` parabola image → hear pixel-extracted stereo curve; then show the designed **6-Lobe Human Brain SVG** and **Audio Code Walkthrough Studio**; toggle **Dyslexia Reading Ruler** and play **EchoCast** 2-voice podcast.
+  - *Voiceover:* *"Unlike generic AI chatbots, EchoLab adapts to every subject: math photos become audible curves, anatomy becomes an interactive tactile brain, code narrates step-by-step, and dyslexic learners read calmly with Easy Read, Reading Ruler, and EchoCast."*
+- **2:15 – 2:45 | Honest Beta Spatial Audio Track & Closing**
+  - *Visual:* Briefly open **15-Second Blindfold Challenge (`Beta`)** and **Tactile Braille SVG** preview, then close on the private on-device stats strip.
+  - *Voiceover:* *"And our active Beta spatial audio track brings offline math graphs and printable Braille SVGs—free, private, and built for UN SDG 4 and SDG 10."*
