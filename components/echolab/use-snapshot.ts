@@ -7,16 +7,26 @@ import type { Diagram } from '@/lib/echolab/diagrams'
 export function useSnapshot(): Snapshot {
   const s = useStore()
   const mappedMode: Snapshot['mode'] =
-    s.mode === 'lab' ? s.labSubMode : s.mode === 'study' ? 'diagrams' : 'quiz'
+    s.mode === 'lab' ? (s.labSubMode === 'draw' ? 'diagrams' : s.labSubMode) : s.mode === 'study' ? 'diagrams' : 'quiz'
 
   const studyAsDiagram: Diagram = {
     id: s.material.id,
-    kind: s.material.visualKind === 'bst' ? 'bst' : s.material.visualKind === 'cell' ? 'cell' : 'image',
+    kind:
+      s.material.visualKind === 'bst'
+        ? 'bst'
+        : s.material.visualKind === 'cell'
+          ? 'cell'
+          : s.material.visualKind === 'brain'
+            ? 'brain'
+            : s.material.visualKind === 'custom-svg'
+              ? 'custom-svg'
+              : 'image',
     title: s.material.title,
     subject: s.material.subject,
     summary: s.material.detailedSummary,
     regions: s.material.regions,
     imageUrl: s.material.imageUrl,
+    customShapes: s.material.customDiagram?.shapes,
     source: s.material.source,
   }
 

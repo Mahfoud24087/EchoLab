@@ -29,7 +29,7 @@ import type { CompiledFn } from '@/lib/echolab/math-eval'
 
 export type Theme = 'studio' | 'contrast' | 'light'
 export type Mode = 'study' | 'lab'
-export type LabSubMode = 'equations' | 'charts'
+export type LabSubMode = 'equations' | 'charts' | 'draw'
 export type Speed = 0.5 | 1 | 1.5
 export type TextScale = 100 | 115 | 130
 export type MotionPref = 'system' | 'reduce'

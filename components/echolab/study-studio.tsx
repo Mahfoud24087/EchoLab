@@ -19,6 +19,7 @@ import {
   Mic,
   Microscope,
   Palette,
+  Pencil,
   Sparkles,
   Square,
   Volume2,
@@ -180,6 +181,7 @@ export function StudyStudio() {
     t,
     lang,
     setMode,
+    setLabSubMode,
     launcherOpen,
     setLauncherOpen,
     materials,
@@ -567,8 +569,8 @@ export function StudyStudio() {
           </p>
         </div>
 
-        {/* 2-Card Signature Hero Strip (Blindfold Challenge + Offline Spatial STEM Lab) */}
-        <div className="grid gap-3 sm:grid-cols-2">
+        {/* 3-Card Signature Hero Strip (Blindfold Challenge + Offline Spatial STEM Lab + Draw-to-Sound Pad) */}
+        <div className="grid gap-3 sm:grid-cols-3">
           <button
             type="button"
             onClick={() => setChallengeOpen(true)}
@@ -581,35 +583,63 @@ export function StudyStudio() {
               </span>
               <EyeOff className="size-4 text-primary transition-transform group-hover:scale-110" aria-hidden="true" />
             </div>
-            <span className="text-base font-bold text-foreground">
-              {lang === 'ar' ? 'تحدّي الـ 15 ثانية بعينين مغمضتين' : '15-Second Blindfold Audio Challenge'}
+            <span className="text-sm font-bold text-foreground sm:text-base">
+              {lang === 'ar' ? 'تحدّي الـ 15 ثانية بعينين مغمضتين' : '15-Second Blindfold Challenge'}
             </span>
             <span className="text-xs leading-relaxed text-muted-foreground">
               {lang === 'ar'
-                ? 'ارتدِ سماعات الرأس واكتشف اتجاه الصوت (صاعد/هابط/موجة) بأذنيك فقط — لا يتطلب أي معرفة بالرياضيات.'
-                : 'Put on headphones and identify rising, dipping, or waving sound patterns by ear — no math knowledge needed.'}
+                ? 'اكتشف اتجاه الصوت (صاعد/هابط/موجة) بأذنيك فقط — بلا أي شرط للرياضيات.'
+                : 'Hear rising, dipping, or waving sound patterns blindfolded — no math needed.'}
             </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setMode('lab')}
+            onClick={() => {
+              setLabSubMode('equations')
+              setMode('lab')
+            }}
             className="group flex flex-col items-start gap-2 rounded-2xl border border-accent/45 bg-gradient-to-br from-accent/15 via-card to-card p-4 text-start shadow-md transition hover:border-accent hover:bg-accent/10"
           >
             <div className="flex w-full items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
                 <FunctionSquare className="size-3.5" aria-hidden="true" />
-                {lang === 'ar' ? 'دقيق · دون إنترنت' : 'OFFLINE · EXACT MATH'}
+                {lang === 'ar' ? 'دقيق · دون إنترنت' : 'OFFLINE · EXACT'}
               </span>
               <Sparkles className="size-4 text-accent transition-transform group-hover:scale-110" aria-hidden="true" />
             </div>
-            <span className="text-base font-bold text-foreground">
-              {lang === 'ar' ? 'مختبر الرسوم والمعادلات بالصوت المكاني' : 'Spatial STEM Graph & Data Lab'}
+            <span className="text-sm font-bold text-foreground sm:text-base">
+              {lang === 'ar' ? 'مختبر الرسوم والمعادلات الصوتية' : 'Spatial Graph & Data Lab'}
             </span>
             <span className="text-xs leading-relaxed text-muted-foreground">
               {lang === 'ar'
-                ? 'حوّل أي معادلة أو جدول بيانات لصوت ستيريو مع قراءة البيانات الخام وتصدير Tactile SVG التفاعلي.'
-                : 'Sonify equations & CSV charts offline with Read Raw Data verification and touchable Tactile SVG sheets.'}
+                ? 'حوّل أي معادلة أو بيانات لصوت ستيريو مع البيانات الخام وورقة برايل SVG.'
+                : 'Sonify equations & CSV charts offline with raw data & touchable Braille SVG.'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setLabSubMode('draw')
+              setMode('lab')
+            }}
+            className="group flex flex-col items-start gap-2 rounded-2xl border border-emerald-500/45 bg-gradient-to-br from-emerald-500/15 via-card to-card p-4 text-start shadow-md transition hover:border-emerald-400 hover:bg-emerald-500/10"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-400">
+                <Pencil className="size-3.5" aria-hidden="true" />
+                {lang === 'ar' ? 'ارسم · المس · اطبع' : 'DRAW · TOUCH · PRINT'}
+              </span>
+              <Sparkles className="size-4 text-emerald-400 transition-transform group-hover:scale-110" aria-hidden="true" />
+            </div>
+            <span className="text-sm font-bold text-foreground sm:text-base">
+              {lang === 'ar' ? 'ارسم لتسمع وتطبع لبرايل' : 'Draw-to-Sound & Tactile Pad'}
+            </span>
+            <span className="text-xs leading-relaxed text-muted-foreground">
+              {lang === 'ar'
+                ? 'ارسم أي شكل أو حرف أو منحنى، اسمعه فوراً، المسه صوتياً واطبعه كورقة برايل.'
+                : 'Sketch any curve, shape, or letter — hear it live, feel by touch, and print for Braille.'}
             </span>
           </button>
         </div>

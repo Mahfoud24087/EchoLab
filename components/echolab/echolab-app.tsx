@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BarChart3, CheckCircle2, Download, Eye, EyeOff, FunctionSquare, Headphones, Table2 } from 'lucide-react'
+import { BarChart3, CheckCircle2, Download, Eye, EyeOff, FunctionSquare, Headphones, Pencil, Table2 } from 'lucide-react'
 import { AccessibilityModal } from './accessibility-modal'
 import { BlindfoldCurtain } from './blindfold-curtain'
 import { ChartControls } from './chart-controls'
 import { ChartStage } from './chart-stage'
+import { DrawPadStage } from './draw-pad-stage'
 import { EquationControls } from './equation-controls'
 import { EquationStage } from './equation-stage'
 import { IntroGate } from './intro-gate'
@@ -84,11 +85,25 @@ function Workspace() {
               <div className="flex flex-col gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
-                    {labSubMode === 'equations' ? <FunctionSquare className="size-4 text-primary" aria-hidden="true" /> : <BarChart3 className="size-4 text-primary" aria-hidden="true" />}
-                    <span>{labSubMode === 'equations' ? t.modeEquations : t.modeCharts}</span>
+                    {labSubMode === 'equations' ? (
+                      <FunctionSquare className="size-4 text-primary" aria-hidden="true" />
+                    ) : labSubMode === 'charts' ? (
+                      <BarChart3 className="size-4 text-primary" aria-hidden="true" />
+                    ) : (
+                      <Pencil className="size-4 text-primary" aria-hidden="true" />
+                    )}
+                    <span>
+                      {labSubMode === 'equations'
+                        ? t.modeEquations
+                        : labSubMode === 'charts'
+                          ? t.modeCharts
+                          : lang === 'ar'
+                            ? 'لوحة ارسم لتسمع وتطبع لبرايل'
+                            : 'Draw-to-Sound & Tactile Pad'}
+                    </span>
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
                       <CheckCircle2 className="size-3" aria-hidden="true" />
-                      {lang === 'ar' ? 'محسوب رياضياً بدقة · يعمل دون إنترنت' : 'Computed mathematically · Offline exact'}
+                      {lang === 'ar' ? 'محسوب بدقة · يعمل دون إنترنت' : 'Offline exact · Zero latency'}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-normal text-muted-foreground">
                       <Headphones className="size-3 text-primary" aria-hidden="true" />
@@ -96,50 +111,55 @@ function Workspace() {
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Segmented<'equations' | 'charts'>
+                    <Segmented<'equations' | 'charts' | 'draw'>
                       label={t.modeLab}
                       value={labSubMode}
                       onChange={setLabSubMode}
                       options={[
                         { value: 'equations', label: t.modeEquations },
                         { value: 'charts', label: t.modeCharts },
+                        { value: 'draw', label: lang === 'ar' ? 'ارسم لتسمع' : 'Draw-to-Sound' },
                       ]}
                     />
-                    <Btn
-                      size="sm"
-                      variant={rawOpen ? 'primary' : 'outline'}
-                      aria-expanded={rawOpen}
-                      onClick={() => {
-                        const next = !rawOpen
-                        setRawOpen(next)
-                        if (next) {
-                          const summary =
-                            labSubMode === 'equations'
-                              ? lang === 'ar'
-                                ? `البيانات الخام: الدالة f(x) = ${equation.fExpr}. عدد النقاط المرجعية ${landmarks.length}. ` +
-                                  landmarks.slice(0, 6).map((l) => `${l.kind} عند x يساوي ${l.x.toFixed(2)} و y يساوي ${l.y.toFixed(2)}`).join('، ')
-                                : `Raw computed data: f(x) = ${equation.fExpr}. ${landmarks.length} landmarks: ` +
-                                  landmarks.slice(0, 6).map((l) => `${l.kind} at x=${l.x.toFixed(2)}, y=${l.y.toFixed(2)}`).join('; ')
-                              : lang === 'ar'
-                                ? `البيانات الخام لجدول ${dataset.title.ar}: ` +
-                                  dataset.points.slice(0, 8).map((p) => `${p.label}: ${p.value} ${dataset.unit}`).join('، ')
-                                : `Raw data for ${dataset.title.en}: ` +
-                                  dataset.points.slice(0, 8).map((p) => `${p.label}: ${p.value} ${dataset.unit}`).join('; ')
-                          announce(summary)
-                        }
-                      }}
-                    >
-                      <Table2 aria-hidden="true" />
-                      {lang === 'ar' ? 'اقرأ البيانات الخام' : 'Read raw data'}
-                    </Btn>
+                    {labSubMode !== 'draw' && (
+                      <Btn
+                        size="sm"
+                        variant={rawOpen ? 'primary' : 'outline'}
+                        aria-expanded={rawOpen}
+                        onClick={() => {
+                          const next = !rawOpen
+                          setRawOpen(next)
+                          if (next) {
+                            const summary =
+                              labSubMode === 'equations'
+                                ? lang === 'ar'
+                                  ? `البيانات الخام: الدالة f(x) = ${equation.fExpr}. عدد النقاط المرجعية ${landmarks.length}. ` +
+                                    landmarks.slice(0, 6).map((l) => `${l.kind} عند x يساوي ${l.x.toFixed(2)} و y يساوي ${l.y.toFixed(2)}`).join('، ')
+                                  : `Raw computed data: f(x) = ${equation.fExpr}. ${landmarks.length} landmarks: ` +
+                                    landmarks.slice(0, 6).map((l) => `${l.kind} at x=${l.x.toFixed(2)}, y=${l.y.toFixed(2)}`).join('; ')
+                                : lang === 'ar'
+                                  ? `البيانات الخام لجدول ${dataset.title.ar}: ` +
+                                    dataset.points.slice(0, 8).map((p) => `${p.label}: ${p.value} ${dataset.unit}`).join('، ')
+                                  : `Raw data for ${dataset.title.en}: ` +
+                                    dataset.points.slice(0, 8).map((p) => `${p.label}: ${p.value} ${dataset.unit}`).join('; ')
+                            announce(summary)
+                          }
+                        }}
+                      >
+                        <Table2 aria-hidden="true" />
+                        {lang === 'ar' ? 'اقرأ البيانات الخام' : 'Read raw data'}
+                      </Btn>
+                    )}
                     <Btn size="sm" variant={curtain ? 'primary' : 'outline'} aria-pressed={curtain} onClick={toggleCurtain}>
                       {curtain ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                       {t.curtain}
                     </Btn>
-                    <Btn size="sm" variant="outline" onClick={() => setExportOpen(true)}>
-                      <Download aria-hidden="true" />
-                      {t.exportTactile}
-                    </Btn>
+                    {labSubMode !== 'draw' && (
+                      <Btn size="sm" variant="outline" onClick={() => setExportOpen(true)}>
+                        <Download aria-hidden="true" />
+                        {t.exportTactile}
+                      </Btn>
+                    )}
                   </div>
                 </div>
                 {rawOpen && (
@@ -174,7 +194,8 @@ function Workspace() {
                 {mode === 'study' && <StudyStudio />}
                 {mode === 'lab' && labSubMode === 'equations' && <EquationStage />}
                 {mode === 'lab' && labSubMode === 'charts' && <ChartStage />}
-                {mode === 'lab' && <TransportBar />}
+                {mode === 'lab' && labSubMode === 'draw' && <DrawPadStage />}
+                {mode === 'lab' && labSubMode !== 'draw' && <TransportBar />}
               </div>
               <aside className="flex min-w-0 flex-col gap-3">
                 {mode === 'lab' && labSubMode === 'equations' && <EquationControls />}

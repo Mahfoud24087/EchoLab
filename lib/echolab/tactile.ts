@@ -173,6 +173,32 @@ ${g ? `<line x1="${W / 2}" y1="${H - 30}" x2="${W / 2 + 60}" y2="${H - 30}" stro
     })
   } else if (dg.kind === 'cell') {
     body += `<ellipse cx="${sx(50)}" cy="${sy(50)}" rx="${(W - 200) / 2}" ry="${(H - 320) / 2}" fill="none" stroke="#000" stroke-width="10" stroke-dasharray="4 0"/>`
+  } else if (dg.kind === 'brain') {
+    // High-contrast anatomical Brain lobe tactile outlines scaled cleanly into the printable box
+    const scaleX = (W - 160) / 1000
+    const scaleY = (H - 300) / 540
+    body += `<g transform="translate(80,110) scale(${scaleX.toFixed(4)},${scaleY.toFixed(4)})" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">`
+    body += `<path d="M178,275 C168,175 245,86 382,72 C448,66 492,76 518,98 C492,162 478,220 468,280 C395,294 315,316 242,326 C202,324 182,306 178,275 Z"/>`
+    body += `<path d="M518,98 C590,72 688,92 752,155 C725,205 696,246 668,284 C598,278 532,276 468,280 Z"/>`
+    body += `<path d="M752,155 C818,205 842,278 815,342 C798,376 765,382 720,362 C698,342 680,314 668,284 Z"/>`
+    body += `<path d="M348,298 C425,274 555,272 668,284 C682,318 690,348 646,374 C568,402 456,404 378,372 C340,355 326,320 348,298 Z"/>`
+    body += `<path d="M585,355 C655,342 760,362 778,418 C786,456 715,478 642,462 C602,452 574,422 575,382 Z" stroke-dasharray="18 10"/>`
+    body += `<path d="M500,370 C495,425 502,475 516,515 L574,515 C566,472 566,422 586,375 Z"/>`
+    body += `</g>`
+  } else if (dg.kind === 'custom-svg' && dg.customShapes?.length) {
+    const scaleX = (W - 160) / 1000
+    const scaleY = (H - 300) / 540
+    body += `<g transform="translate(80,110) scale(${scaleX.toFixed(4)},${scaleY.toFixed(4)})" fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">`
+    for (const sh of dg.customShapes) {
+      const dashAttr = sh.dash ? ` stroke-dasharray="${esc(sh.dash)}"` : ''
+      if (sh.type === 'path' && sh.d) body += `<path d="${esc(sh.d)}"${dashAttr}/>`
+      else if (sh.type === 'ellipse') body += `<ellipse cx="${sh.cx ?? 500}" cy="${sh.cy ?? 270}" rx="${sh.rx ?? 120}" ry="${sh.ry ?? 70}"${dashAttr}/>`
+      else if (sh.type === 'circle') body += `<circle cx="${sh.cx ?? 500}" cy="${sh.cy ?? 270}" r="${sh.r ?? 50}"${dashAttr}/>`
+      else if (sh.type === 'rect') body += `<rect x="${sh.x ?? 200}" y="${sh.y ?? 140}" width="${sh.width ?? 180}" height="${sh.height ?? 100}" rx="12"${dashAttr}/>`
+      else if (sh.type === 'line') body += `<line x1="${sh.x1 ?? 100}" y1="${sh.y1 ?? 270}" x2="${sh.x2 ?? 900}" y2="${sh.y2 ?? 270}"${dashAttr}/>`
+      else if (sh.type === 'polygon' && sh.points) body += `<polygon points="${esc(sh.points)}"${dashAttr}/>`
+    }
+    body += `</g>`
   } else {
     body += `<rect x="80" y="110" width="${W - 160}" height="${H - 300}" fill="none" stroke="#000" stroke-width="5" stroke-dasharray="18 12"/>`
   }

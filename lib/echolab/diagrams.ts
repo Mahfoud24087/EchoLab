@@ -1,4 +1,5 @@
 import type { Localized } from './i18n'
+import type { CustomSvgShape } from './study-presets'
 
 export interface DiagramRegion {
   id: string
@@ -13,12 +14,13 @@ export interface DiagramRegion {
 
 export interface Diagram {
   id: string
-  kind: 'cell' | 'bst' | 'image'
+  kind: 'cell' | 'bst' | 'brain' | 'custom-svg' | 'image'
   title: Localized
   subject: Localized
   summary: Localized
   regions: DiagramRegion[]
   imageUrl?: string
+  customShapes?: CustomSvgShape[]
   /** Normalized 0–1 series extracted from an uploaded graph image. */
   series?: number[]
   source?: Localized
