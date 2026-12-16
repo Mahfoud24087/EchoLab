@@ -215,7 +215,7 @@ export function BlindfoldChallengeModal({ open, onClose }: { open: boolean; onCl
     let crossedXAxisZero = false
 
     const frame = (now: number) => {
-      const u = Math.min(1, (now - t0) / durationMs)
+      const u = Math.max(0, Math.min(1, (now - t0) / durationMs))
       const x = round.xMin + u * (round.xMax - round.xMin)
       const y = round.fn(x)
       const pan = u * 2 - 1

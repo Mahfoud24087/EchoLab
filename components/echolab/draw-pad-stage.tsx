@@ -347,9 +347,9 @@ export function DrawPadStage() {
     let prevSign = 0
 
     const frame = (now: number) => {
-      const p = Math.min(1, (now - t0) / durationMs)
+      const p = Math.max(0, Math.min(1, (now - t0) / durationMs))
       const fIdx = p * (pathPts.length - 1)
-      const i0 = Math.floor(fIdx)
+      const i0 = Math.max(0, Math.min(pathPts.length - 1, Math.floor(fIdx)))
       const i1 = Math.min(pathPts.length - 1, i0 + 1)
       const frac = fIdx - i0
       const u = pathPts[i0].u + (pathPts[i1].u - pathPts[i0].u) * frac

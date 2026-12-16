@@ -128,9 +128,9 @@ export function InteractiveImageCanvas({
     let prevIdx = 0
 
     const frame = (now: number) => {
-      const p = Math.min(1, (now - t0) / durationMs)
+      const p = Math.max(0, Math.min(1, (now - t0) / durationMs))
       const fIdx = p * (pts.length - 1)
-      const i0 = Math.floor(fIdx)
+      const i0 = Math.max(0, Math.min(pts.length - 1, Math.floor(fIdx)))
       const i1 = Math.min(pts.length - 1, i0 + 1)
       const frac = fIdx - i0
       const u = pts[i0].u + (pts[i1].u - pts[i0].u) * frac
