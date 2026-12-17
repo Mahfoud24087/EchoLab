@@ -314,12 +314,12 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         ctx.fill()
       }
 
-      // 3. Three Bold Flowing Stereo Acoustic Ribbons across the lower third
-      const waveY = h - 94
+      // 3. Three Bold Flowing Stereo Acoustic Ribbons across the visible mid-backdrop
+      const waveY = Math.round(h * 0.56)
       const ribbonColors = [
-        `rgba(${cyanRgb}, ${light ? 0.8 : 0.72})`,
-        `rgba(${amberRgb}, ${light ? 0.75 : 0.66})`,
-        `rgba(234, 88, 12, ${light ? 0.48 : 0.44})`,
+        `rgba(${cyanRgb}, ${light ? 0.65 : 0.55})`,
+        `rgba(${amberRgb}, ${light ? 0.6 : 0.5})`,
+        `rgba(234, 88, 12, ${light ? 0.42 : 0.36})`,
       ]
       for (let layer = 0; layer < 3; layer++) {
         ctx.beginPath()
@@ -327,7 +327,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         ctx.lineWidth = layer === 0 ? 3.2 : 2.2
         for (let x = 0; x <= w; x += 10) {
           const env = Math.sin((x / w) * Math.PI)
-          const amp = (24 + layer * 12) * (1 + pulseRef.current * 0.75)
+          const amp = (28 + layer * 14) * (1 + pulseRef.current * 0.75)
           const y =
             waveY +
             Math.sin(x * 0.013 + t * (2.2 + layer * 0.7) + focusRef.current) * amp * env +
@@ -338,22 +338,23 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         ctx.stroke()
       }
 
-      // 4. Live 28-Bar Glowing Audio Spectrum along the bottom edge
-      const barCount = 28
+      // 4. Live 36-Bar Glowing Audio Spectrum rising cleanly above the bottom footer
+      const barCount = 36
       const barSpacing = w / barCount
+      const spectrumBaseY = h - 82
       for (let b = 0; b < barCount; b++) {
         const wave =
-          Math.abs(Math.sin(t * 2.1 + b * 0.42 + focusRef.current * 0.7)) * 0.65 +
-          Math.abs(Math.cos(t * 1.4 - b * 0.25)) * 0.35
-        const barH = (14 + wave * 36) * (1 + pulseRef.current * 0.65)
+          Math.abs(Math.sin(t * 2.3 + b * 0.38 + focusRef.current * 0.7)) * 0.65 +
+          Math.abs(Math.cos(t * 1.6 - b * 0.24)) * 0.35
+        const barH = (16 + wave * 52) * (1 + pulseRef.current * 0.65)
         const bx = b * barSpacing + barSpacing * 0.35
-        const bw = Math.max(3, Math.min(8, barSpacing * 0.3))
+        const bw = Math.max(3, Math.min(7, barSpacing * 0.32))
         ctx.fillStyle =
           b % 2 === 0
-            ? `rgba(${amberRgb}, ${light ? 0.24 : 0.22})`
-            : `rgba(${cyanRgb}, ${light ? 0.24 : 0.22})`
+            ? `rgba(${amberRgb}, ${light ? 0.32 : 0.28})`
+            : `rgba(${cyanRgb}, ${light ? 0.32 : 0.28})`
         ctx.beginPath()
-        ctx.roundRect(bx, h - barH - 8, bw, barH, 3)
+        ctx.roundRect(bx, spectrumBaseY - barH, bw, barH, 3)
         ctx.fill()
       }
 
@@ -644,9 +645,9 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         <div style={{ animationDelay: '200ms' }} className="intro-fade-up lg:col-span-5">
           <div
             style={{
-              transform: `perspective(1000px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
+              transform: `perspective(1000px) translateY(${(Math.sin(demoPhase * 1.7) * 9).toFixed(1)}px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
             }}
-            className="intro-float group relative rounded-3xl p-[2px] shadow-2xl transition-transform duration-200 ease-out"
+            className="group relative rounded-3xl p-[2px] shadow-2xl transition-transform duration-150 ease-out"
           >
             {/* Rotating Glowing Conic Light Beam Border */}
             <div
@@ -732,10 +733,10 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
 
               {/* Interactive Live Head-Pointer Reticle gliding across 3 mini UI pills on Story 01 */}
               {focus === 0 && (() => {
-                const activePill = Math.floor(demoPhase / 1.3) % 3
+                const activePill = Math.floor(demoPhase / 1.2) % 3
                 const pillPositions = [22, 50, 78]
-                const px = pointerRef.current.active ? reticle.x : pillPositions[activePill]
-                const py = pointerRef.current.active ? reticle.y : 64 + Math.sin(demoPhase * 2.5) * 3
+                const px = pillPositions[activePill]
+                const py = 63 + Math.sin(demoPhase * 2.8) * 4
                 const labels = lang === 'ar' ? ['🎙️ صوت', '📝 اختبار', '✋ برايل'] : ['🎙️ Voice', '📝 Quiz', '✋ Braille']
                 return (
                   <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -745,8 +746,8 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                           key={lbl}
                           className={cn(
                             'rounded-full border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md transition-all duration-300',
-                            activePill === idx && !pointerRef.current.active
-                              ? 'scale-110 border-amber-400 bg-amber-500/35 text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.75)]'
+                            activePill === idx
+                              ? 'scale-110 border-amber-400 bg-amber-500/40 text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.85)]'
                               : 'border-white/20 bg-slate-950/65 text-slate-200',
                           )}
                         >
