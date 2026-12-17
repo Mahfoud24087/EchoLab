@@ -87,8 +87,11 @@ export function EyeBlinkController() {
   const [showPreview, setShowPreview] = useState(false)
   const [blinkMeter, setBlinkMeter] = useState(0)
   const [gazeOffset, setGazeOffset] = useState(0) // -1 (left) .. 0 (center) .. +1 (right)
+  const [eyeSpeed, setEyeSpeed] = useState<'calm' | 'normal'>('calm')
   const [eventBadge, setEventBadge] = useState<string | null>(null)
   const recalibrateEyeRef = useRef(true)
+  const eyeSpeedRef = useRef(eyeSpeed)
+  eyeSpeedRef.current = eyeSpeed
 
   // Eyes-only scan state
   const [scanBox, setScanBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
@@ -157,6 +160,7 @@ export function EyeBlinkController() {
       scanIdxRef.current = safeIdx
       const el = list[safeIdx]
       activeElRef.current = el
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
       const r = el.getBoundingClientRect()
       setScanBox({ top: r.top - 4, left: r.left - 4, width: r.width + 8, height: r.height + 8 })
     },
@@ -310,7 +314,8 @@ export function EyeBlinkController() {
     let lastBlinkTrigger = 0
     let glanceDir: 0 | 1 | -1 = 0
     let glanceStart = 0
-    let lastGlanceTrigger = 0
+    let glanceLatched = false // Edge-triggered: 1 step per glance until eyes return to center!
+    let smoothGaze = 0
     let lastVideoTime = -1
     let lastUiUpdate = 0
 
@@ -476,26 +481,27 @@ export function EyeBlinkController() {
               const relBlink = Math.min(1, blinkRise / blinkHeadroom)
               const isClosedNow = relBlink >= 0.42
 
-              // Combine Iris landmark ratio + MediaPipe eyeLook blendshapes so eyes-only needs ZERO head movement!
+              // Combine Iris landmark ratio + MediaPipe eyeLook blendshapes + smooth EMA filter
               const lookRightBlend = (scoreOf(cats, 'eyeLookInLeft') + scoreOf(cats, 'eyeLookOutRight')) / 2
               const lookLeftBlend = (scoreOf(cats, 'eyeLookOutLeft') + scoreOf(cats, 'eyeLookInRight')) / 2
-              const blendGaze = (lookRightBlend - lookLeftBlend) * 1.35
+              const blendGaze = (lookRightBlend - lookLeftBlend) * 1.25
               const gazeDelta = rawGaze - baseGaze
-              const irisNorm = Math.max(-1, Math.min(1, gazeDelta / 0.055))
-              const combinedGaze = Math.max(-1, Math.min(1, irisNorm * 0.65 + blendGaze * 0.65))
+              const irisNorm = Math.max(-1, Math.min(1, gazeDelta / 0.06))
+              const rawCombined = Math.max(-1, Math.min(1, irisNorm * 0.6 + blendGaze * 0.6))
+              smoothGaze = smoothGaze * 0.72 + rawCombined * 0.28
 
               if (now - lastUiUpdate > 60) {
                 lastUiUpdate = now
                 setFaceDetected(true)
                 setEyesClosed(isClosedNow)
                 setBlinkMeter(Math.round(relBlink * 100))
-                setGazeOffset(Math.round(combinedGaze * 100) / 100)
+                setGazeOffset(Math.round(smoothGaze * 100) / 100)
               }
 
               // 1. Effortless Blink detection:
-              //    - Short deliberate blink (150ms..900ms) -> Click / Select
+              //    - Short deliberate blink (180ms..920ms) -> Click / Select
               //    - Long blink (950ms..2200ms) -> Close Blink Keyboard / Back
-              if (!blinkClosed && relBlink >= 0.4) {
+              if (!blinkClosed && relBlink >= 0.42) {
                 blinkClosed = true
                 blinkStart = now
               } else if (blinkClosed && relBlink <= 0.24) {
@@ -505,34 +511,42 @@ export function EyeBlinkController() {
                   lastBlinkTrigger = now
                   window.dispatchEvent(new CustomEvent('echolab:eye-back'))
                   flashBadge(langRef.current === 'ar' ? '👁️ رمشة طويلة ← إغلاق' : '👁️ Long Blink → Close')
-                } else if (dur >= 150 && dur < 950 && now - lastBlinkTrigger > 480) {
+                } else if (dur >= 180 && dur < 950 && now - lastBlinkTrigger > 650) {
                   lastBlinkTrigger = now
                   triggerBlinkRef.current()
                 }
               }
 
-              // 2. Eye-Glance Left/Right stepping (ONLY when eyes are open!)
+              // 2. Edge-Triggered Eye-Glance Stepping (1 step per glance, NEVER runs away!)
+              //    Look right/left -> moves 1 button -> waits until eyes return near center before next step!
               if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
-                const curDir: 0 | 1 | -1 = combinedGaze >= 0.44 ? 1 : combinedGaze <= -0.44 ? -1 : 0
-                if (curDir !== 0) {
-                  if (curDir !== glanceDir) {
-                    glanceDir = curDir
-                    glanceStart = now
-                  } else if (now - glanceStart >= 120 && now - lastGlanceTrigger > 500) {
-                    lastGlanceTrigger = now
-                    stepScanRef.current(curDir)
-                    flashBadge(
-                      curDir === 1
-                        ? langRef.current === 'ar'
-                          ? '👀 نظرة يمين → التالي'
-                          : '👀 Glance Right → Next'
-                        : langRef.current === 'ar'
-                          ? '👀 نظرة يسار ← السابق'
-                          : '👀 Glance Left ← Prev',
-                    )
-                  }
-                } else {
+                const enterThresh = eyeSpeedRef.current === 'calm' ? 0.56 : 0.44
+                const holdMs = eyeSpeedRef.current === 'calm' ? 240 : 150
+                const releaseThresh = 0.26
+
+                if (Math.abs(smoothGaze) <= releaseThresh) {
+                  glanceLatched = false
                   glanceDir = 0
+                } else if (!glanceLatched) {
+                  const curDir: 0 | 1 | -1 = smoothGaze >= enterThresh ? 1 : smoothGaze <= -enterThresh ? -1 : 0
+                  if (curDir !== 0) {
+                    if (curDir !== glanceDir) {
+                      glanceDir = curDir
+                      glanceStart = now
+                    } else if (now - glanceStart >= holdMs) {
+                      glanceLatched = true
+                      stepScanRef.current(curDir)
+                      flashBadge(
+                        curDir === 1
+                          ? langRef.current === 'ar'
+                            ? '👀 خطوة لليمين (أعد نظرك للمنتصف)'
+                            : '👀 1 Step Right (center eyes)'
+                          : langRef.current === 'ar'
+                            ? '👀 خطوة لليسار (أعد نظرك للمنتصف)'
+                            : '👀 1 Step Left (center eyes)',
+                      )
+                    }
+                  }
                 }
               }
 
@@ -543,14 +557,20 @@ export function EyeBlinkController() {
                   if (!neutralRef.current) {
                     neutralRef.current = { x: anchor.x, y: anchor.y }
                   }
-                  const dx = (neutralRef.current.x - anchor.x) * 3.8
-                  const dy = (anchor.y - neutralRef.current.y) * 4.4
+                  const rawDx = neutralRef.current.x - anchor.x
+                  const rawDy = anchor.y - neutralRef.current.y
+                  // Small deadzone keeps pointer rock-steady when user's head is still
+                  const dead = 0.008
+                  const adjDx = Math.abs(rawDx) < dead ? 0 : rawDx - Math.sign(rawDx) * dead
+                  const adjDy = Math.abs(rawDy) < dead ? 0 : rawDy - Math.sign(rawDy) * dead
+                  const dx = adjDx * 2.8
+                  const dy = adjDy * 3.2
                   const targetX = Math.max(10, Math.min(window.innerWidth - 10, (0.5 + dx) * window.innerWidth))
                   const targetY = Math.max(10, Math.min(window.innerHeight - 10, (0.5 + dy) * window.innerHeight))
 
                   const sm = smoothRef.current
-                  sm.x += (targetX - sm.x) * 0.28
-                  sm.y += (targetY - sm.y) * 0.28
+                  sm.x += (targetX - sm.x) * 0.16
+                  sm.y += (targetY - sm.y) * 0.16
                   setCursor({ x: Math.round(sm.x), y: Math.round(sm.y) })
 
                   // Edge auto-scroll
@@ -863,17 +883,33 @@ export function EyeBlinkController() {
             </button>
 
             {eyeMode === 'eyes-only' ? (
-              <button
-                type="button"
-                data-eye-ignore="true"
-                onClick={() => setAutoScan((v) => !v)}
-                className={cn(
-                  'rounded-lg border px-2 py-1 font-semibold',
-                  autoScan ? 'border-amber-400/60 bg-amber-500/15 text-amber-300' : 'border-border text-muted-foreground',
-                )}
-              >
-                {autoScan ? (lang === 'ar' ? 'تلقائي: نشط' : 'Auto: On') : lang === 'ar' ? 'تلقائي: متوقف' : 'Auto: Off'}
-              </button>
+              <>
+                <button
+                  type="button"
+                  data-eye-ignore="true"
+                  onClick={() => setEyeSpeed((s) => (s === 'calm' ? 'normal' : 'calm'))}
+                  className="rounded-lg border border-border px-2 py-1 font-medium text-foreground hover:border-primary"
+                >
+                  {eyeSpeed === 'calm'
+                    ? lang === 'ar'
+                      ? 'السرعة: هادئ'
+                      : 'Speed: Calm'
+                    : lang === 'ar'
+                      ? 'السرعة: سريع'
+                      : 'Speed: Fast'}
+                </button>
+                <button
+                  type="button"
+                  data-eye-ignore="true"
+                  onClick={() => setAutoScan((v) => !v)}
+                  className={cn(
+                    'rounded-lg border px-2 py-1 font-semibold',
+                    autoScan ? 'border-amber-400/60 bg-amber-500/15 text-amber-300' : 'border-border text-muted-foreground',
+                  )}
+                >
+                  {autoScan ? (lang === 'ar' ? 'تلقائي: نشط' : 'Auto: On') : lang === 'ar' ? 'تلقائي: متوقف' : 'Auto: Off'}
+                </button>
+              </>
             ) : (
               <>
                 <button
