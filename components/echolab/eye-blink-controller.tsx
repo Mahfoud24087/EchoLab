@@ -86,7 +86,9 @@ export function EyeBlinkController() {
   const [dwellEnabled, setDwellEnabled] = useState(true)
   const [showPreview, setShowPreview] = useState(true)
   const [blinkMeter, setBlinkMeter] = useState(0)
+  const [gazeOffset, setGazeOffset] = useState(0) // -1 (left) .. 0 (center) .. +1 (right)
   const [eventBadge, setEventBadge] = useState<string | null>(null)
+  const recalibrateEyeRef = useRef(true)
 
   // Eyes-only scan state
   const [scanBox, setScanBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
@@ -312,6 +314,14 @@ export function EyeBlinkController() {
     let lastVideoTime = -1
     let lastUiUpdate = 0
 
+    // Adaptive per-user baseline (prevents 66% open-eye false "eyes closed"!)
+    let baseBlink = 0.25
+    let baseGaze = 0.5
+    let calibSamples = 0
+    let calibBlinkSum = 0
+    let calibGazeSum = 0
+    recalibrateEyeRef.current = true
+
     const init = async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
@@ -419,27 +429,73 @@ export function EyeBlinkController() {
                 setEyesClosed(false)
                 setBlinkMeter(0)
               }
-            } else if (cats && !pausedRef.current) {
+            } else if (cats && face && !pausedRef.current) {
               const bL = scoreOf(cats, 'eyeBlinkLeft')
               const bR = scoreOf(cats, 'eyeBlinkRight')
-              const blinkAvg = (bL + bR) / 2
-              const isClosedNow = blinkAvg >= 0.45
+              const rawBlink = (bL + bR) / 2
 
-              if (now - lastUiUpdate > 70) {
+              // Compute true iris horizontal position inside eye sockets (0..1) when 478 iris landmarks are present
+              let rawGaze = 0.5
+              if (face.length >= 474 && face[33] && face[133] && face[362] && face[263] && face[468] && face[473]) {
+                const spanL = Math.max(0.005, Math.abs(face[133].x - face[33].x))
+                const ratioL = (face[468].x - Math.min(face[33].x, face[133].x)) / spanL
+                const spanR = Math.max(0.005, Math.abs(face[263].x - face[362].x))
+                const ratioR = (face[473].x - Math.min(face[362].x, face[263].x)) / spanR
+                // Flip horizontally because webcam is mirrored to user's perspective
+                rawGaze = 1 - (ratioL + ratioR) / 2
+              } else {
+                const lookRight = (scoreOf(cats, 'eyeLookInLeft') + scoreOf(cats, 'eyeLookOutRight')) / 2
+                const lookLeft = (scoreOf(cats, 'eyeLookOutLeft') + scoreOf(cats, 'eyeLookInRight')) / 2
+                rawGaze = 0.5 + (lookRight - lookLeft) * 0.45
+              }
+
+              // Fast 12-frame adaptive calibration on startup or when user clicks Calibrate
+              if (recalibrateEyeRef.current) {
+                calibSamples++
+                calibBlinkSum += rawBlink
+                calibGazeSum += rawGaze
+                if (calibSamples >= 12) {
+                  baseBlink = Math.min(0.68, calibBlinkSum / calibSamples)
+                  baseGaze = calibGazeSum / calibSamples
+                  calibSamples = 0
+                  calibBlinkSum = 0
+                  calibGazeSum = 0
+                  recalibrateEyeRef.current = false
+                }
+              } else {
+                // Slowly adapt open-eye baseline downward or gently track neutral posture when eyes are open
+                const deltaFromBase = rawBlink - baseBlink
+                if (deltaFromBase < 0.08) {
+                  baseBlink = baseBlink * 0.96 + Math.min(0.68, rawBlink) * 0.04
+                }
+              }
+
+              // Relative blink activation (0 = open eyes, 1 = fully closed)
+              const blinkRise = Math.max(0, rawBlink - baseBlink)
+              const blinkHeadroom = Math.max(0.18, 0.92 - baseBlink)
+              const relBlink = Math.min(1, blinkRise / blinkHeadroom)
+              const isClosedNow = relBlink >= 0.52
+
+              // Relative horizontal gaze (-1 left .. +1 right)
+              const gazeDelta = rawGaze - baseGaze
+              const normGaze = Math.max(-1, Math.min(1, gazeDelta / 0.11))
+
+              if (now - lastUiUpdate > 65) {
                 lastUiUpdate = now
                 setFaceDetected(true)
                 setEyesClosed(isClosedNow)
-                setBlinkMeter(Math.round(Math.min(1, blinkAvg) * 100))
+                setBlinkMeter(Math.round(relBlink * 100))
+                setGazeOffset(Math.round(normGaze * 100) / 100)
               }
 
-              // 1. Deliberate Blink detection (0.20s .. 0.90s)
-              if (!blinkClosed && blinkAvg >= 0.48) {
+              // 1. Deliberate Blink detection (0.18s .. 0.95s relative spike above user's open-eye baseline)
+              if (!blinkClosed && relBlink >= 0.54) {
                 blinkClosed = true
                 blinkStart = now
-              } else if (blinkClosed && blinkAvg <= 0.32) {
+              } else if (blinkClosed && relBlink <= 0.3) {
                 blinkClosed = false
                 const dur = now - blinkStart
-                if (dur >= 200 && dur <= 900 && now - lastBlinkTrigger > 550) {
+                if (dur >= 180 && dur <= 950 && now - lastBlinkTrigger > 520) {
                   lastBlinkTrigger = now
                   triggerBlinkRef.current()
                 }
@@ -447,14 +503,12 @@ export function EyeBlinkController() {
 
               // 2. Eye-Glance Left/Right stepping (ONLY when eyes are open!)
               if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
-                const lookRight = (scoreOf(cats, 'eyeLookInLeft') + scoreOf(cats, 'eyeLookOutRight')) / 2
-                const lookLeft = (scoreOf(cats, 'eyeLookOutLeft') + scoreOf(cats, 'eyeLookInRight')) / 2
-                const curDir: 0 | 1 | -1 = lookRight > 0.42 ? 1 : lookLeft > 0.42 ? -1 : 0
+                const curDir: 0 | 1 | -1 = normGaze >= 0.55 ? 1 : normGaze <= -0.55 ? -1 : 0
                 if (curDir !== 0) {
                   if (curDir !== glanceDir) {
                     glanceDir = curDir
                     glanceStart = now
-                  } else if (now - glanceStart >= 220 && now - lastGlanceTrigger > 620) {
+                  } else if (now - glanceStart >= 200 && now - lastGlanceTrigger > 580) {
                     lastGlanceTrigger = now
                     stepScanRef.current(curDir)
                     flashBadge(
@@ -731,18 +785,40 @@ export function EyeBlinkController() {
           )}
         </div>
 
-        {/* Live Blink Strength Bar */}
+        {/* Live Blink Strength Bar + Gaze Direction Indicator */}
         <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
           <Eye className="size-3 shrink-0 text-primary" aria-hidden="true" />
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
             <div
-              className={cn('h-full transition-all duration-75', blinkMeter >= 48 ? 'bg-amber-400' : 'bg-cyan-400')}
+              className={cn('h-full transition-all duration-75', blinkMeter >= 54 ? 'bg-amber-400' : 'bg-cyan-400')}
               style={{ width: `${blinkMeter}%` }}
             />
           </div>
           <span className="font-mono" dir="ltr">
             {blinkMeter}%
           </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground" dir="ltr">
+          <span>◀</span>
+          <div className="relative h-1.5 flex-1 rounded-full bg-muted">
+            <span
+              className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary transition-all duration-75"
+              style={{ left: `${Math.round((gazeOffset * 0.5 + 0.5) * 100)}%` }}
+            />
+          </div>
+          <span>▶</span>
+          <button
+            type="button"
+            data-eye-ignore="true"
+            onClick={() => {
+              recalibrateEyeRef.current = true
+              flashBadge(lang === 'ar' ? 'تمت معايرة العينين ✓' : 'Eyes Calibrated ✓')
+            }}
+            className="rounded border border-border px-1 py-0.5 text-[9px] font-medium text-foreground hover:border-primary"
+          >
+            {lang === 'ar' ? 'معايرة' : 'Calibrate'}
+          </button>
         </div>
 
         {/* Mode Switcher: Eyes-Only vs Head Pointer */}
