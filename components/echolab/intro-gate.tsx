@@ -135,7 +135,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     if (motion === 'reduce' || lockedFocus) return
     const id = setInterval(() => {
       setFocus((s) => ((s + 1) % 4) as AssistiveFocus)
-    }, 4800)
+    }, 4000)
     return () => clearInterval(id)
   }, [motion, lockedFocus])
 
@@ -181,12 +181,12 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     let t = 0
     let lastAutoSonar = 0
     const reduce = motion === 'reduce'
-    const nodes = Array.from({ length: 34 }, (_, idx) => ({
+    const nodes = Array.from({ length: 38 }, (_, idx) => ({
       x: ((idx * 137.5) % 100) * 0.01 * window.innerWidth,
       y: ((idx * 73.1) % 100) * 0.01 * window.innerHeight,
-      r: 1.8 + (idx % 3) * 1.1,
-      vy: (idx % 2 === 0 ? -1 : 1) * (0.28 + (idx % 4) * 0.12),
-      vx: (idx % 3 === 0 ? 1 : -1) * (0.24 + (idx % 3) * 0.1),
+      r: 2.2 + (idx % 3) * 1.4,
+      vy: (idx % 2 === 0 ? -1 : 1) * (0.65 + (idx % 4) * 0.22),
+      vx: (idx % 3 === 0 ? 1 : -1) * (0.58 + (idx % 3) * 0.22),
       color: idx % 2 === 0 ? 'amber' : 'cyan',
     }))
 
@@ -207,19 +207,19 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
 
       ctx.clearRect(0, 0, w, h)
       pulseRef.current *= 0.94
-      if (!reduce) t += 0.025
+      if (!reduce) t += 0.048
 
-      if (!reduce && now - lastAutoSonar > 1800) {
+      if (!reduce && now - lastAutoSonar > 1250) {
         lastAutoSonar = now
         ripplesRef.current.push({
           x: cx,
           y: cy,
-          radius: 28,
-          maxRadius: Math.max(w, h) * 0.58,
-          alpha: 0.55,
+          radius: 32,
+          maxRadius: Math.max(w, h) * 0.65,
+          alpha: 0.68,
           color: focusRef.current % 2 === 0 ? 'amber' : 'cyan',
         })
-        if (ripplesRef.current.length > 10) ripplesRef.current.shift()
+        if (ripplesRef.current.length > 12) ripplesRef.current.shift()
       }
 
       const light = isLightRef.current
@@ -230,8 +230,8 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
       for (let i = ripplesRef.current.length - 1; i >= 0; i--) {
         const rp = ripplesRef.current[i]
         if (!reduce) {
-          rp.radius += 4.2
-          rp.alpha *= 0.986
+          rp.radius += 6.2
+          rp.alpha *= 0.985
         }
         if (rp.radius > rp.maxRadius || rp.alpha < 0.02) {
           ripplesRef.current.splice(i, 1)
@@ -293,23 +293,23 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
       }
 
       // 3. Three Bold Flowing Stereo Acoustic Ribbons across the lower third
-      const waveY = h - 78
+      const waveY = h - 94
       const ribbonColors = [
-        `rgba(${cyanRgb}, ${light ? 0.75 : 0.62})`,
-        `rgba(${amberRgb}, ${light ? 0.7 : 0.56})`,
-        `rgba(234, 88, 12, ${light ? 0.42 : 0.36})`,
+        `rgba(${cyanRgb}, ${light ? 0.8 : 0.72})`,
+        `rgba(${amberRgb}, ${light ? 0.75 : 0.66})`,
+        `rgba(234, 88, 12, ${light ? 0.48 : 0.44})`,
       ]
       for (let layer = 0; layer < 3; layer++) {
         ctx.beginPath()
         ctx.strokeStyle = ribbonColors[layer]
-        ctx.lineWidth = layer === 0 ? 2.4 : 1.6
+        ctx.lineWidth = layer === 0 ? 3.2 : 2.2
         for (let x = 0; x <= w; x += 10) {
           const env = Math.sin((x / w) * Math.PI)
-          const amp = (15 + layer * 9) * (1 + pulseRef.current * 0.7)
+          const amp = (24 + layer * 12) * (1 + pulseRef.current * 0.75)
           const y =
             waveY +
-            Math.sin(x * 0.014 + t * (2.2 + layer * 0.7) + focusRef.current) * amp * env +
-            Math.cos(x * 0.03 - t * 1.8) * (amp * 0.4) * env
+            Math.sin(x * 0.013 + t * (2.2 + layer * 0.7) + focusRef.current) * amp * env +
+            Math.cos(x * 0.028 - t * 1.9) * (amp * 0.42) * env
           if (x === 0) ctx.moveTo(x, y)
           else ctx.lineTo(x, y)
         }
@@ -559,7 +559,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                 className="intro-sheen pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent"
               />
               <span>{lang === 'ar' ? 'ادخل إلى EchoLab' : 'Enter EchoLab'}</span>
-              <ArrowRight className={cn('h-4 w-4', lang === 'ar' && 'rotate-180')} />
+              <ArrowRight className={cn('intro-arrow-nudge h-4 w-4', lang === 'ar' && 'rotate-180')} />
             </Btn>
 
             <Btn

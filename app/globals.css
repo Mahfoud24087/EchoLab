@@ -370,3 +370,16 @@ html[data-text-scale='130'] {
 .intro-laser-sweep {
   animation: introLaserSweep 3.2s ease-in-out infinite;
 }
+
+@keyframes introArrowNudge {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+}
+
+.intro-arrow-nudge {
+  animation: introArrowNudge 1.4s ease-in-out infinite;
+}
