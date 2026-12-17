@@ -313,6 +313,7 @@ export function EyeBlinkController() {
     let glanceLatched = false // Edge-triggered: 1 step per glance until eyes return to center!
     let vertLatched = false
     let smoothGaze = 0
+    let smoothGazeY = 0
     let lastVideoTime = -1
     let lastUiUpdate = 0
 
