@@ -127,12 +127,18 @@ export function EyeBlinkController() {
 
   const triggerBlinkAction = useCallback(() => {
     void unlockAudio().then(() => getAudioEngine().click(0))
+    const { x, y } = smoothRef.current
     if (kbOpenRef.current) {
+      const el = document.elementFromPoint(x, y) as HTMLElement | null
+      const kbBtn = el?.closest('[data-eye-keyboard="true"] button') as HTMLElement | null
+      if (kbBtn) {
+        triggerHeadClick(x, y)
+        return
+      }
       window.dispatchEvent(new CustomEvent('echolab:eye-blink'))
       flashBadge(langRef.current === 'ar' ? '👁️ رمشة ← اختيار' : '👁️ Blink → Select')
       return
     }
-    const { x, y } = smoothRef.current
     triggerHeadClick(x, y)
   }, [unlockAudio, flashBadge, triggerHeadClick])
 
@@ -321,9 +327,9 @@ export function EyeBlinkController() {
                 }
               }
 
-              // Smooth Head Pointer (nose bridge landmark 168 / 1)
+              // Smooth Head Pointer (nose bridge landmark 168 / 1) — stays active inside Blink Keyboard too
               const anchor = face[168] ?? face[1]
-              if (anchor && !kbOpenRef.current) {
+              if (anchor) {
                 if (!neutralRef.current) neutralRef.current = { x: anchor.x, y: anchor.y }
                 const rawDx = neutralRef.current.x - anchor.x
                 const rawDy = anchor.y - neutralRef.current.y
@@ -457,41 +463,39 @@ export function EyeBlinkController() {
 
   return (
     <>
-      {/* 1. Floating Head Pointer Circle + Dwell Ring (portaled into open <dialog> Top Layer when a modal is open!) */}
+      {/* 1. Floating Head Pointer Circle + Dwell Ring (always visible on top, including over Blink Keyboard!) */}
       {portalTarget &&
         createPortal(
           <>
-            {!blinkKeyboardOpen && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-1/2"
-                style={{ left: cursor.x, top: cursor.y }}
-              >
-                <svg width="44" height="44" viewBox="0 0 44 44">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-1/2"
+              style={{ left: cursor.x, top: cursor.y }}
+            >
+              <svg width="44" height="44" viewBox="0 0 44 44">
+                <circle
+                  cx="22"
+                  cy="22"
+                  r="16"
+                  fill={penDown ? 'rgba(52,211,153,0.28)' : 'rgba(245,158,11,0.22)'}
+                  stroke={penDown ? '#34d399' : '#f59e0b'}
+                  strokeWidth="2.5"
+                />
+                {dwellPct > 0 && (
                   <circle
                     cx="22"
                     cy="22"
-                    r="16"
-                    fill={penDown ? 'rgba(52,211,153,0.28)' : 'rgba(245,158,11,0.22)'}
-                    stroke={penDown ? '#34d399' : '#f59e0b'}
-                    strokeWidth="2.5"
+                    r="19"
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth="3.5"
+                    strokeDasharray={`${(dwellPct / 100) * 119.4} 119.4`}
+                    transform="rotate(-90 22 22)"
                   />
-                  {dwellPct > 0 && (
-                    <circle
-                      cx="22"
-                      cy="22"
-                      r="19"
-                      fill="none"
-                      stroke="#38bdf8"
-                      strokeWidth="3.5"
-                      strokeDasharray={`${(dwellPct / 100) * 119.4} 119.4`}
-                      transform="rotate(-90 22 22)"
-                    />
-                  )}
-                  <circle cx="22" cy="22" r="4.5" fill="#ffffff" />
-                </svg>
-              </div>
-            )}
+                )}
+                <circle cx="22" cy="22" r="4.5" fill="#ffffff" />
+              </svg>
+            </div>
 
             {clickPulse && (
               <span
