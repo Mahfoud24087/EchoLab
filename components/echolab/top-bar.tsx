@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { AudioWaveform, BookOpen, Eye, FunctionSquare, SlidersHorizontal, Sparkles, Volume2, VolumeX, WifiOff } from 'lucide-react'
+import { AudioWaveform, BookOpen, Eye, FunctionSquare, Moon, SlidersHorizontal, Sparkles, Sun, Volume2, VolumeX, WifiOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Btn, Segmented } from './ui'
 import { useStore, type Mode } from './store'
@@ -17,7 +17,7 @@ const subscribe = (cb: () => void) => {
 }
 
 export function TopBar({ onShowIntro }: { onShowIntro?: () => void }) {
-  const { t, mode, setMode, speechMuted, setSpeechMuted, lang, setLang, setA11yOpen, setLauncherOpen, eyeControl, setEyeControl } = useStore()
+  const { t, mode, setMode, theme, setTheme, speechMuted, setSpeechMuted, lang, setLang, setA11yOpen, setLauncherOpen, eyeControl, setEyeControl } = useStore()
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true)
 
   const modes: { id: Mode; label: string; icon: typeof BookOpen }[] = [
@@ -109,6 +109,17 @@ export function TopBar({ onShowIntro }: { onShowIntro?: () => void }) {
         <Btn size="sm" onClick={() => setA11yOpen(true)} aria-label={t.a11yTitle}>
           <SlidersHorizontal aria-hidden="true" />
           <span className="hidden sm:inline">{t.a11ySettings}</span>
+        </Btn>
+        <Btn
+          size="sm"
+          variant={theme === 'light' ? 'primary' : 'outline'}
+          onClick={() => setTheme(theme === 'light' ? 'studio' : 'light')}
+          aria-pressed={theme === 'light'}
+          aria-label={theme === 'light' ? (lang === 'ar' ? 'الوضع الداكن' : 'Dark mode') : lang === 'ar' ? 'الوضع الأبيض الفاتح' : 'White / Light mode'}
+          title={theme === 'light' ? (lang === 'ar' ? 'الوضع الداكن' : 'Dark mode') : lang === 'ar' ? 'الوضع الأبيض الفاتح' : 'White / Light mode'}
+        >
+          {theme === 'light' ? <Moon className="size-4" aria-hidden="true" /> : <Sun className="size-4" aria-hidden="true" />}
+          <span className="hidden xl:inline">{theme === 'light' ? (lang === 'ar' ? 'داكن' : 'Dark') : lang === 'ar' ? 'أبيض' : 'White'}</span>
         </Btn>
         {onShowIntro && (
           <Btn

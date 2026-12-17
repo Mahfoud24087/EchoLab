@@ -180,3 +180,17 @@ html[data-text-scale='130'] {
   outline-offset: 3px !important;
   box-shadow: 0 0 18px rgba(245, 158, 11, 0.75) !important;
 }
+
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='radio'],
+  a[href],
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}

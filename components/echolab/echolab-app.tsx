@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BarChart3, CheckCircle2, Download, Eye, EyeOff, FunctionSquare, Headphones, Pencil, Table2 } from 'lucide-react'
+import { ArrowLeft, BarChart3, CheckCircle2, Download, FunctionSquare, Headphones, Pencil, Table2 } from 'lucide-react'
 import { AccessibilityModal } from './accessibility-modal'
 import { cn } from '@/lib/utils'
 import { BlindfoldCurtain } from './blindfold-curtain'
@@ -27,12 +27,12 @@ import { Btn, Segmented } from './ui'
 function Workspace() {
   const {
     mode,
+    setMode,
+    setLauncherOpen,
     lang,
     launcherOpen,
     labSubMode,
     setLabSubMode,
-    curtain,
-    toggleCurtain,
     setExportOpen,
     equation,
     landmarks,
@@ -44,6 +44,31 @@ function Workspace() {
   } = useStore()
   const [entered, setEntered] = useState(false)
   const [rawOpen, setRawOpen] = useState(false)
+
+  // Support browser / phone Back button cleanly between pages
+  useEffect(() => {
+    if (!entered) return
+    const inSubView = mode === 'lab' || !launcherOpen
+    if (inSubView) {
+      try {
+        window.history.pushState({ echolabSub: true }, '')
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [entered, mode, launcherOpen])
+
+  useEffect(() => {
+    const onPop = () => {
+      if (mode === 'lab') {
+        setMode('study')
+      } else if (!launcherOpen) {
+        setLauncherOpen(true)
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [mode, launcherOpen, setMode, setLauncherOpen])
 
   useEffect(() => {
     try {
@@ -90,6 +115,17 @@ function Workspace() {
               <div className="flex flex-col gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+                    <Btn
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setMode('study')
+                        setLauncherOpen(true)
+                      }}
+                    >
+                      <ArrowLeft className={lang === 'ar' ? 'rotate-180' : undefined} aria-hidden="true" />
+                      <span>{lang === 'ar' ? 'رجوع' : 'Back'}</span>
+                    </Btn>
                     {labSubMode === 'equations' ? (
                       <FunctionSquare className="size-4 text-primary" aria-hidden="true" />
                     ) : labSubMode === 'charts' ? (

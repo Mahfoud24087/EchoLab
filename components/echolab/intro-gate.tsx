@@ -294,7 +294,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         spawnRipple(e.clientX, e.clientY, 'cyan')
       }}
       className={cn(
-        'fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-[#040711] text-slate-100 transition-opacity duration-300',
+        'fixed inset-0 z-[100] flex flex-col justify-between overflow-y-auto overflow-x-hidden bg-[#040711] text-slate-100 transition-opacity duration-300',
         exiting ? 'pointer-events-none opacity-0' : 'opacity-100',
       )}
       role="dialog"
@@ -399,14 +399,14 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
           <span>{lang === 'ar' ? activeStory.arCaption : activeStory.enCaption}</span>
         </div>
 
-        <h1 className="text-balance text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_6px_30px_rgba(0,0,0,0.95)] sm:text-6xl">
-          {lang === 'ar' ? 'تعلّم بلا حواجز. بالصوت والتركيز.' : 'Learn Without Barriers. By Sound & Focus.'}
+        <h1 className="text-balance text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_6px_30px_rgba(0,0,0,0.95)] sm:text-5xl md:text-6xl">
+          {lang === 'ar' ? 'تعلّم بلا حواجز. بالرأس والصوت والتركيز.' : 'Learn Without Barriers. By Head, Sound & Focus.'}
         </h1>
 
-        <p id="intro-gate-desc" className="mt-3.5 max-w-xl text-pretty rounded-2xl bg-[#040711]/70 px-5 py-2.5 text-sm leading-relaxed text-slate-200 backdrop-blur-md sm:text-base">
+        <p id="intro-gate-desc" className="mt-3.5 max-w-xl text-pretty rounded-2xl bg-[#040711]/70 px-4 py-2.5 text-xs leading-relaxed text-slate-200 backdrop-blur-md sm:px-5 sm:text-base">
           {lang === 'ar'
-            ? 'استوديو ويب مجاني بلا تثبيت ويعمل دون إنترنت للرسوم البيانية والمعادلات بالصوت المكاني، مع أدوات عُسر القراءة والتحكم الصوتي والمسح التلقائي — لدعم التعليم الشامل والمستدام (SDG 4 & 10).'
-            : 'A free, zero-install, offline-ready web studio for STEM graphs & equations in spatial audio, paired with dyslexia reading tools, voice navigation, and single-key switch access (SDG 4 & 10).'}
+            ? 'منصة ويب مجانية بلا تثبيت: تحكّم بمؤشر الرأس والرمش بالكاميرا (100% محلي)، أدوات عُسر القراءة وبودكاست EchoCast، واستوديو تكيّفي للعلوم والبرمجة واللغات (SDG 4 & 10).'
+            : 'A free, zero-install learning studio: hands-free Head Pointer & Blink camera control (100% on-device), dyslexia reading tools, EchoCast podcasts, and an adaptive STEM & language studio (SDG 4 & 10).'}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
