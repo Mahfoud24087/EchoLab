@@ -581,11 +581,6 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
       const onControl = !!target?.closest('button, a, [role="tab"], [role="radio"], [role="option"], [role="dialog"]')
       const inQuizOptions = !!target?.closest('[data-quiz-options]')
       const key = e.key
-      if (key.toLowerCase() === 'c' && !e.shiftKey) {
-        e.preventDefault()
-        toggleCurtain()
-        return
-      }
       if (key.toLowerCase() === 'm' && !e.shiftKey) {
         e.preventDefault()
         setSpeechMuted(!speechMutedRef.current)

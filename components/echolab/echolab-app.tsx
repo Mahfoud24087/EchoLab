@@ -158,10 +158,6 @@ function Workspace() {
                         {lang === 'ar' ? 'اقرأ البيانات الخام' : 'Read raw data'}
                       </Btn>
                     )}
-                    <Btn size="sm" variant={curtain ? 'primary' : 'outline'} aria-pressed={curtain} onClick={toggleCurtain}>
-                      {curtain ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                      {t.curtain}
-                    </Btn>
                     {labSubMode !== 'draw' && (
                       <Btn size="sm" variant="outline" onClick={() => setExportOpen(true)}>
                         <Download aria-hidden="true" />
@@ -216,7 +212,6 @@ function Workspace() {
       </main>
       <AccessibilityModal />
       <TactileExportModal />
-      <BlindfoldCurtain />
       <ReadingRulerOverlay />
       <SwitchScanner />
       <BlinkKeyboardOverlay />

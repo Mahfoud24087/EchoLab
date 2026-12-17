@@ -911,12 +911,6 @@ export function StudyStudio() {
           <ArrowLeft aria-hidden="true" className={lang === 'ar' ? 'rotate-180' : undefined} />
           {lang === 'ar' ? 'درس جديد / رفع ملف' : 'New lesson / Upload'}
         </Btn>
-        {hasVisual && (
-          <Btn size="sm" variant={curtain ? 'primary' : 'outline'} aria-pressed={curtain} onClick={toggleCurtain}>
-            {curtain ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-            {t.curtain}
-          </Btn>
-        )}
       </div>
 
       <section id="lesson-header-section" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 md:p-6">
