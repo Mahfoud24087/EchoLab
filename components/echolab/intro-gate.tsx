@@ -115,9 +115,8 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
 
   const isLight = theme === 'light'
 
-  // Smooth JS-driven 20fps animation clock for the Showcase live demo (works even if OS reduced-motion is on)
+  // Smooth JS-driven 20fps animation clock for the Showcase live demo
   useEffect(() => {
-    if (motion === 'reduce') return
     let raf = 0
     let last = 0
     const tick = (now: number) => {
@@ -129,7 +128,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [motion])
+  }, [])
 
   useEffect(() => {
     skipBtnRef.current?.focus()
@@ -152,14 +151,14 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
   const pointerRef = useRef<{ x: number; y: number; active: boolean }>({ x: 0.5, y: 0.5, active: false })
   const ripplesRef = useRef<Ripple[]>([])
 
-  // Gently transition across the 4 student stories every 5.5s unless user picked one
+  // Gently transition across the 4 student stories every 4s unless user picked one
   useEffect(() => {
-    if (motion === 'reduce' || lockedFocus) return
+    if (lockedFocus) return
     const id = setInterval(() => {
       setFocus((s) => ((s + 1) % 4) as AssistiveFocus)
     }, 4000)
     return () => clearInterval(id)
-  }, [motion, lockedFocus])
+  }, [lockedFocus])
 
   useEffect(() => {
     return getAudioEngine().subscribe(({ active, freq }) => {
@@ -202,7 +201,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     let rafId = 0
     let t = 0
     let lastAutoSonar = 0
-    const reduce = motion === 'reduce'
+    const reduce = false
     const nodes = Array.from({ length: 38 }, (_, idx) => ({
       x: ((idx * 137.5) % 100) * 0.01 * window.innerWidth,
       y: ((idx * 73.1) % 100) * 0.01 * window.innerHeight,
@@ -418,6 +417,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
 
   return (
     <div
+      data-intro-gate="true"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
       onPointerMove={(e) => {
         const nx = e.clientX / Math.max(1, window.innerWidth)
