@@ -304,5 +304,69 @@ html[data-text-scale='130'] {
 }
 
 .intro-progress {
-  animation: introProgress 5.5s linear forwards;
+  animation: introProgress 4.8s linear forwards;
+}
+
+@keyframes introGradientFlow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes introBarDance {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes introCardSwap {
+  from {
+    opacity: 0;
+    transform: scale(1.08) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes introLaserSweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(420%);
+    opacity: 0;
+  }
+}
+
+.intro-gradient-flow {
+  background-size: 220% 220%;
+  animation: introGradientFlow 4s ease-in-out infinite;
+}
+
+.intro-bar-dance {
+  transform-origin: bottom;
+  animation: introBarDance 0.9s ease-in-out infinite;
+}
+
+.intro-card-swap {
+  animation: introCardSwap 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-laser-sweep {
+  animation: introLaserSweep 3.2s ease-in-out infinite;
 }

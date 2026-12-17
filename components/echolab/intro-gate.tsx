@@ -133,7 +133,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     if (motion === 'reduce' || lockedFocus) return
     const id = setInterval(() => {
       setFocus((s) => ((s + 1) % 4) as AssistiveFocus)
-    }, 5500)
+    }, 4800)
     return () => clearInterval(id)
   }, [motion, lockedFocus])
 
@@ -178,13 +178,13 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     let rafId = 0
     let t = 0
     let lastAutoSonar = 0
-    const reduce = motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const particles = Array.from({ length: 24 }, (_, idx) => ({
-      x: (idx / 24) * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      r: 1.2 + (idx % 3) * 0.9,
-      vy: 0.25 + (idx % 4) * 0.14,
-      vx: ((idx % 2 === 0 ? 1 : -1) * 0.18),
+    const reduce = motion === 'reduce'
+    const nodes = Array.from({ length: 34 }, (_, idx) => ({
+      x: ((idx * 137.5) % 100) * 0.01 * window.innerWidth,
+      y: ((idx * 73.1) % 100) * 0.01 * window.innerHeight,
+      r: 1.8 + (idx % 3) * 1.1,
+      vy: (idx % 2 === 0 ? -1 : 1) * (0.28 + (idx % 4) * 0.12),
+      vx: (idx % 3 === 0 ? 1 : -1) * (0.24 + (idx % 3) * 0.1),
       color: idx % 2 === 0 ? 'amber' : 'cyan',
     }))
 
@@ -205,26 +205,27 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
 
       ctx.clearRect(0, 0, w, h)
       pulseRef.current *= 0.94
-      if (!reduce) t += 0.02
+      if (!reduce) t += 0.025
 
-      if (!reduce && now - lastAutoSonar > 2800) {
+      if (!reduce && now - lastAutoSonar > 1800) {
         lastAutoSonar = now
         ripplesRef.current.push({
           x: cx,
           y: cy,
-          radius: 24,
-          maxRadius: Math.max(w, h) * 0.52,
-          alpha: 0.35,
+          radius: 28,
+          maxRadius: Math.max(w, h) * 0.58,
+          alpha: 0.55,
           color: focusRef.current % 2 === 0 ? 'amber' : 'cyan',
         })
-        if (ripplesRef.current.length > 8) ripplesRef.current.shift()
+        if (ripplesRef.current.length > 10) ripplesRef.current.shift()
       }
 
+      // 1. Expanding Sonar Rings
       for (let i = ripplesRef.current.length - 1; i >= 0; i--) {
         const rp = ripplesRef.current[i]
         if (!reduce) {
-          rp.radius += 3.6
-          rp.alpha *= 0.985
+          rp.radius += 4.2
+          rp.alpha *= 0.986
         }
         if (rp.radius > rp.maxRadius || rp.alpha < 0.02) {
           ripplesRef.current.splice(i, 1)
@@ -234,44 +235,75 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2)
         ctx.strokeStyle =
           rp.color === 'amber'
-            ? `rgba(245, 158, 11, ${rp.alpha * 0.28})`
-            : `rgba(20, 184, 166, ${rp.alpha * 0.28})`
-        ctx.lineWidth = 1.5
+            ? `rgba(245, 158, 11, ${rp.alpha * 0.42})`
+            : `rgba(20, 184, 166, ${rp.alpha * 0.42})`
+        ctx.lineWidth = 1.8
         ctx.stroke()
       }
 
-      // Live Stereo Acoustic Waveform across the lower edge
-      const waveY = h - 72
-      for (let layer = 0; layer < 2; layer++) {
+      // 2. Interactive Neural Constellation Mesh
+      for (let i = 0; i < nodes.length; i++) {
+        const p = nodes[i]
+        if (!reduce) {
+          p.y += p.vy * (1 + pulseRef.current * 0.6)
+          p.x += p.vx * (1 + pulseRef.current * 0.6)
+          if (p.y < -16) p.y = h + 16
+          if (p.y > h + 16) p.y = -16
+          if (p.x < -16) p.x = w + 16
+          if (p.x > w + 16) p.x = -16
+        }
+        for (let j = i + 1; j < nodes.length; j++) {
+          const q = nodes[j]
+          const dx = p.x - q.x
+          const dy = p.y - q.y
+          const dist = Math.hypot(dx, dy)
+          if (dist < 145) {
+            const alpha = (1 - dist / 145) * 0.22
+            ctx.beginPath()
+            ctx.moveTo(p.x, p.y)
+            ctx.lineTo(q.x, q.y)
+            ctx.strokeStyle = p.color === 'amber' ? `rgba(245, 158, 11, ${alpha})` : `rgba(34, 211, 238, ${alpha})`
+            ctx.lineWidth = 1
+            ctx.stroke()
+          }
+        }
+        if (pointerRef.current.active) {
+          const mx = pointerRef.current.x * w
+          const my = pointerRef.current.y * h
+          const mdist = Math.hypot(p.x - mx, p.y - my)
+          if (mdist < 180) {
+            ctx.beginPath()
+            ctx.moveTo(p.x, p.y)
+            ctx.lineTo(mx, my)
+            ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - mdist / 180) * 0.38})`
+            ctx.lineWidth = 1.2
+            ctx.stroke()
+          }
+        }
         ctx.beginPath()
-        ctx.strokeStyle = layer === 0 ? 'rgba(20, 184, 166, 0.36)' : 'rgba(245, 158, 11, 0.32)'
-        ctx.lineWidth = layer === 0 ? 2 : 1.3
-        for (let x = 0; x <= w; x += 12) {
+        ctx.arc(p.x, p.y, p.r * (1 + pulseRef.current * 0.35), 0, Math.PI * 2)
+        ctx.fillStyle = p.color === 'amber' ? 'rgba(245, 158, 11, 0.55)' : 'rgba(34, 211, 238, 0.55)'
+        ctx.fill()
+      }
+
+      // 3. Three Bold Flowing Stereo Acoustic Ribbons across the lower third
+      const waveY = h - 78
+      const ribbonColors = ['rgba(34, 211, 238, 0.58)', 'rgba(245, 158, 11, 0.52)', 'rgba(251, 146, 60, 0.35)']
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.beginPath()
+        ctx.strokeStyle = ribbonColors[layer]
+        ctx.lineWidth = layer === 0 ? 2.4 : 1.6
+        for (let x = 0; x <= w; x += 10) {
           const env = Math.sin((x / w) * Math.PI)
-          const amp = (10 + layer * 7) * (1 + pulseRef.current * 0.6)
+          const amp = (15 + layer * 9) * (1 + pulseRef.current * 0.7)
           const y =
             waveY +
-            Math.sin(x * 0.014 + t * (2 + layer) + focusRef.current) * amp * env +
-            Math.cos(x * 0.028 - t * 1.5) * (amp * 0.35) * env
+            Math.sin(x * 0.014 + t * (2.2 + layer * 0.7) + focusRef.current) * amp * env +
+            Math.cos(x * 0.03 - t * 1.8) * (amp * 0.4) * env
           if (x === 0) ctx.moveTo(x, y)
           else ctx.lineTo(x, y)
         }
         ctx.stroke()
-      }
-
-      // Floating Luminous Acoustic Particles
-      for (const p of particles) {
-        if (!reduce) {
-          p.y -= p.vy * (1 + pulseRef.current * 0.5)
-          p.x += p.vx
-          if (p.y < -12) p.y = h + 12
-          if (p.x < -12) p.x = w + 12
-          if (p.x > w + 12) p.x = -12
-        }
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r * (1 + pulseRef.current * 0.25), 0, Math.PI * 2)
-        ctx.fillStyle = p.color === 'amber' ? 'rgba(245, 158, 11, 0.34)' : 'rgba(20, 184, 166, 0.34)'
-        ctx.fill()
       }
 
       if (!reduce) rafId = requestAnimationFrame(render)
@@ -483,10 +515,10 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
             {lang === 'ar' ? 'تعلّم بلا حواجز. ' : 'Learn Without Barriers. '}
             <span
               className={cn(
-                'bg-gradient-to-l bg-clip-text text-transparent',
+                'intro-gradient-flow bg-gradient-to-l bg-clip-text text-transparent',
                 isLight
                   ? 'from-amber-600 via-orange-500 to-teal-600'
-                  : 'from-amber-300 via-orange-400 to-cyan-300',
+                  : 'from-amber-300 via-cyan-300 to-orange-400',
               )}
             >
               {lang === 'ar' ? 'بالرأس والصوت والتركيز.' : 'By Head, Sound & Focus.'}
@@ -532,13 +564,18 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
             >
               <Volume2 className={cn('h-4 w-4', isLight ? 'text-teal-600' : 'text-cyan-400')} />
               <span>{lang === 'ar' ? 'اسمع تجربة الصوت المكاني' : 'Hear Spatial Sound'}</span>
-              {playingSound && (
-                <span className="inline-flex items-end gap-0.5" aria-hidden="true">
-                  <span className="h-3 w-0.5 animate-pulse rounded-full bg-amber-400" />
-                  <span className="h-4 w-0.5 animate-pulse rounded-full bg-cyan-400" />
-                  <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-amber-400" />
-                </span>
-              )}
+              <span className="inline-flex h-4 items-end gap-0.5" aria-hidden="true">
+                {[0, 1, 2, 3].map((b) => (
+                  <span
+                    key={b}
+                    style={{ animationDelay: `${b * 140}ms` }}
+                    className={cn(
+                      'intro-bar-dance w-0.5 rounded-full',
+                      playingSound ? 'h-4 bg-amber-400' : 'h-3 bg-cyan-400/80',
+                    )}
+                  />
+                ))}
+              </span>
             </Btn>
           </div>
 
@@ -573,13 +610,36 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                   src={activeStory.image}
                   alt={lang === 'ar' ? activeStory.arTitle : activeStory.enTitle}
                   decoding="async"
-                  className="intro-ken-burns h-full w-full object-cover"
+                  className="intro-card-swap intro-ken-burns h-full w-full object-cover"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-slate-900 text-amber-400">
                   <AudioWaveform className="h-12 w-12" />
                 </div>
               )}
+
+              {/* Holographic Laser Scan Sweep across the live showcase frame */}
+              <div
+                aria-hidden="true"
+                className="intro-laser-sweep pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent"
+              />
+
+              {/* Live 12-Bar Dancing Audio Spectrum inside the Showcase Card */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-12 end-3 flex h-5 items-end gap-0.5"
+              >
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((bar) => (
+                  <span
+                    key={bar}
+                    style={{ animationDelay: `${bar * 90}ms` }}
+                    className={cn(
+                      'intro-bar-dance h-5 w-1 rounded-full',
+                      bar % 2 === 0 ? 'bg-amber-400/80' : 'bg-cyan-400/80',
+                    )}
+                  />
+                ))}
+              </div>
 
               {/* Soft bottom gradient only so the student's face stays crystal clear */}
               <div
