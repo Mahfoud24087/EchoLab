@@ -51,12 +51,12 @@ export function BlinkKeyboardOverlay() {
         ]
 
     const actionRow: KeyDef[] = [
+      { id: 'act-close', label: isAr ? '✕ إغلاق' : '✕ Close', action: 'close' },
       { id: 'act-send', label: isAr ? '✨ أرسل الآن' : '✨ Send Now', action: 'send' },
       { id: 'act-speak', label: isAr ? '🔊 انطق لي' : '🔊 Speak for Me', action: 'speak' },
       { id: 'act-space', label: isAr ? 'مسافة' : 'Space', action: 'space' },
       { id: 'act-back', label: isAr ? '⌫ حذف' : '⌫ Delete', action: 'backspace' },
       { id: 'act-clear', label: isAr ? 'مسح الكل' : 'Clear', action: 'clear' },
-      { id: 'act-close', label: isAr ? '✕ إغلاق' : '✕ Close', action: 'close' },
     ]
 
     const alphaRows: string[][] = isAr
@@ -185,12 +185,15 @@ export function BlinkKeyboardOverlay() {
         handleStepRef.current(-1)
       }
     }
+    const onBack = () => setBlinkKeyboardOpen(false)
     window.addEventListener('echolab:eye-blink', onBlink)
     window.addEventListener('echolab:eye-step', onStep)
+    window.addEventListener('echolab:eye-back', onBack)
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('echolab:eye-blink', onBlink)
       window.removeEventListener('echolab:eye-step', onStep)
+      window.removeEventListener('echolab:eye-back', onBack)
       window.removeEventListener('keydown', onKey)
     }
   }, [blinkKeyboardOpen, setBlinkKeyboardOpen])

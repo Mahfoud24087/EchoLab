@@ -84,7 +84,7 @@ export function EyeBlinkController() {
   const [autoScan, setAutoScan] = useState(false) // OFF by default: never moves by itself!
   const [paused, setPaused] = useState(false)
   const [dwellEnabled, setDwellEnabled] = useState(true)
-  const [showPreview, setShowPreview] = useState(true)
+  const [showPreview, setShowPreview] = useState(false)
   const [blinkMeter, setBlinkMeter] = useState(0)
   const [gazeOffset, setGazeOffset] = useState(0) // -1 (left) .. 0 (center) .. +1 (right)
   const [eventBadge, setEventBadge] = useState<string | null>(null)
@@ -472,30 +472,40 @@ export function EyeBlinkController() {
 
               // Relative blink activation (0 = open eyes, 1 = fully closed)
               const blinkRise = Math.max(0, rawBlink - baseBlink)
-              const blinkHeadroom = Math.max(0.18, 0.92 - baseBlink)
+              const blinkHeadroom = Math.max(0.16, 0.9 - baseBlink)
               const relBlink = Math.min(1, blinkRise / blinkHeadroom)
-              const isClosedNow = relBlink >= 0.52
+              const isClosedNow = relBlink >= 0.42
 
-              // Relative horizontal gaze (-1 left .. +1 right)
+              // Combine Iris landmark ratio + MediaPipe eyeLook blendshapes so eyes-only needs ZERO head movement!
+              const lookRightBlend = (scoreOf(cats, 'eyeLookInLeft') + scoreOf(cats, 'eyeLookOutRight')) / 2
+              const lookLeftBlend = (scoreOf(cats, 'eyeLookOutLeft') + scoreOf(cats, 'eyeLookInRight')) / 2
+              const blendGaze = (lookRightBlend - lookLeftBlend) * 1.35
               const gazeDelta = rawGaze - baseGaze
-              const normGaze = Math.max(-1, Math.min(1, gazeDelta / 0.11))
+              const irisNorm = Math.max(-1, Math.min(1, gazeDelta / 0.055))
+              const combinedGaze = Math.max(-1, Math.min(1, irisNorm * 0.65 + blendGaze * 0.65))
 
-              if (now - lastUiUpdate > 65) {
+              if (now - lastUiUpdate > 60) {
                 lastUiUpdate = now
                 setFaceDetected(true)
                 setEyesClosed(isClosedNow)
                 setBlinkMeter(Math.round(relBlink * 100))
-                setGazeOffset(Math.round(normGaze * 100) / 100)
+                setGazeOffset(Math.round(combinedGaze * 100) / 100)
               }
 
-              // 1. Deliberate Blink detection (0.18s .. 0.95s relative spike above user's open-eye baseline)
-              if (!blinkClosed && relBlink >= 0.54) {
+              // 1. Effortless Blink detection:
+              //    - Short deliberate blink (150ms..900ms) -> Click / Select
+              //    - Long blink (950ms..2200ms) -> Close Blink Keyboard / Back
+              if (!blinkClosed && relBlink >= 0.4) {
                 blinkClosed = true
                 blinkStart = now
-              } else if (blinkClosed && relBlink <= 0.3) {
+              } else if (blinkClosed && relBlink <= 0.24) {
                 blinkClosed = false
                 const dur = now - blinkStart
-                if (dur >= 180 && dur <= 950 && now - lastBlinkTrigger > 520) {
+                if (dur >= 950 && dur <= 2200 && kbOpenRef.current) {
+                  lastBlinkTrigger = now
+                  window.dispatchEvent(new CustomEvent('echolab:eye-back'))
+                  flashBadge(langRef.current === 'ar' ? '👁️ رمشة طويلة ← إغلاق' : '👁️ Long Blink → Close')
+                } else if (dur >= 150 && dur < 950 && now - lastBlinkTrigger > 480) {
                   lastBlinkTrigger = now
                   triggerBlinkRef.current()
                 }
@@ -503,12 +513,12 @@ export function EyeBlinkController() {
 
               // 2. Eye-Glance Left/Right stepping (ONLY when eyes are open!)
               if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
-                const curDir: 0 | 1 | -1 = normGaze >= 0.55 ? 1 : normGaze <= -0.55 ? -1 : 0
+                const curDir: 0 | 1 | -1 = combinedGaze >= 0.44 ? 1 : combinedGaze <= -0.44 ? -1 : 0
                 if (curDir !== 0) {
                   if (curDir !== glanceDir) {
                     glanceDir = curDir
                     glanceStart = now
-                  } else if (now - glanceStart >= 200 && now - lastGlanceTrigger > 580) {
+                  } else if (now - glanceStart >= 120 && now - lastGlanceTrigger > 500) {
                     lastGlanceTrigger = now
                     stepScanRef.current(curDir)
                     flashBadge(
@@ -713,17 +723,55 @@ export function EyeBlinkController() {
         />
       )}
 
-      {/* 4. Compact On-Device Camera Mini Preview (Top-Right / Top-Left clear of buttons & bottom dock) */}
+      {/* 4. Zero-Overlap Inline Camera & Eye Calibration Strip (sits cleanly below TopBar!) */}
       <div
         data-eye-panel="true"
-        className="fixed top-16 end-3 z-[65] flex w-44 max-w-[calc(100vw-1.5rem)] flex-col gap-1.5 rounded-2xl border border-primary/50 bg-card/95 p-2 shadow-2xl backdrop-blur"
+        className="border-b border-primary/40 bg-card/95 px-3 py-2 shadow-sm backdrop-blur"
       >
-        <div className="flex items-center justify-between gap-1 text-[10px] font-semibold">
-          <span className="inline-flex items-center gap-1 text-emerald-400">
-            <ShieldCheck className="size-3.5" aria-hidden="true" />
-            {lang === 'ar' ? '100% محلي' : 'On-Device'}
-          </span>
-          <div className="flex items-center gap-1.5">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-2 text-xs">
+          {/* Left cluster: Compact live video thumbnail + Privacy + Status */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-black">
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className="h-full w-full -scale-x-100 object-cover opacity-90"
+              />
+            </div>
+
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+              {lang === 'ar' ? '100% محلي' : 'On-Device'}
+            </span>
+
+            {camStatus !== 'ready' ? (
+              <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-200">{camHint}</span>
+            ) : (
+              <span
+                className={cn(
+                  'rounded-md px-2 py-0.5 text-[11px] font-bold',
+                  !faceDetected
+                    ? 'bg-destructive/80 text-white'
+                    : eyesClosed
+                      ? 'bg-amber-500/90 text-slate-950'
+                      : 'bg-emerald-500/85 text-slate-950',
+                )}
+              >
+                {!faceDetected
+                  ? lang === 'ar'
+                    ? '👤 لا يوجد وجه'
+                    : '👤 No face'
+                  : eyesClosed
+                    ? lang === 'ar'
+                      ? '😑 عين مغلقة'
+                      : '😑 Eyes closed'
+                    : lang === 'ar'
+                      ? '✅ تم رصد العينين'
+                      : '✅ Eyes locked'}
+              </span>
+            )}
+
             {devices.length > 1 && (
               <button
                 type="button"
@@ -731,173 +779,145 @@ export function EyeBlinkController() {
                 onClick={() => setDeviceIdx((i) => i + 1)}
                 title={lang === 'ar' ? 'تبديل الكاميرا' : 'Switch camera'}
                 aria-label={lang === 'ar' ? 'تبديل الكاميرا' : 'Switch camera'}
-                className="rounded border border-border px-1 py-0.5 text-muted-foreground hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
               >
-                <RefreshCw className="size-2.5" aria-hidden="true" />
+                <RefreshCw className="size-3" aria-hidden="true" />
               </button>
             )}
+
             <button
               type="button"
               data-eye-ignore="true"
               onClick={() => setShowPreview((v) => !v)}
-              className="text-muted-foreground hover:text-foreground"
+              className="rounded-md border border-border px-2 py-0.5 text-[10px] text-muted-foreground hover:text-foreground"
             >
-              {showPreview ? (lang === 'ar' ? 'إخفاء' : 'Hide') : lang === 'ar' ? 'إظهار' : 'Show'}
+              {showPreview ? (lang === 'ar' ? 'إخفاء الفيديو' : 'Hide Cam') : lang === 'ar' ? 'تكبير الفيديو' : 'Zoom Cam'}
             </button>
           </div>
-        </div>
 
-        <div className={cn('relative overflow-hidden rounded-xl bg-black', !showPreview && 'hidden')}>
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            className="aspect-[4/3] w-full -scale-x-100 object-cover opacity-90"
-          />
-          {camStatus !== 'ready' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/75 p-2 text-center text-[10px] text-amber-200">
-              {camHint}
+          {/* Center cluster: Live Blink Meter + Gaze Indicator + Calibrate */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <Eye className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="h-2 w-20 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={cn('h-full transition-all duration-75', blinkMeter >= 40 ? 'bg-amber-400' : 'bg-cyan-400')}
+                  style={{ width: `${blinkMeter}%` }}
+                />
+              </div>
+              <span className="w-8 font-mono text-[10px]" dir="ltr">
+                {blinkMeter}%
+              </span>
             </div>
-          )}
-          {camStatus === 'ready' && (
-            <div
-              className={cn(
-                'absolute inset-x-1 bottom-1 rounded-md px-1.5 py-0.5 text-center text-[9px] font-bold',
-                !faceDetected
-                  ? 'bg-destructive/85 text-white'
-                  : eyesClosed
-                    ? 'bg-amber-500/90 text-slate-950'
-                    : 'bg-emerald-500/85 text-slate-950',
-              )}
-            >
-              {!faceDetected
-                ? lang === 'ar'
-                  ? '👤 لا يوجد وجه بالكاميرا'
-                  : '👤 No face in frame'
-                : eyesClosed
-                  ? lang === 'ar'
-                    ? '😑 عين مغلقة — متوقف'
-                    : '😑 Eyes closed — paused'
-                  : lang === 'ar'
-                    ? '✅ تم رصد العينين'
-                    : '✅ Eyes locked'}
+
+            <div className="flex items-center gap-1 text-[10px] text-muted-foreground" dir="ltr">
+              <span>◀</span>
+              <div className="relative h-2 w-20 rounded-full bg-muted">
+                <span
+                  className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary transition-all duration-75"
+                  style={{ left: `${Math.round((gazeOffset * 0.5 + 0.5) * 100)}%` }}
+                />
+              </div>
+              <span>▶</span>
             </div>
-          )}
-        </div>
 
-        {/* Live Blink Strength Bar + Gaze Direction Indicator */}
-        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-          <Eye className="size-3 shrink-0 text-primary" aria-hidden="true" />
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-            <div
-              className={cn('h-full transition-all duration-75', blinkMeter >= 54 ? 'bg-amber-400' : 'bg-cyan-400')}
-              style={{ width: `${blinkMeter}%` }}
-            />
-          </div>
-          <span className="font-mono" dir="ltr">
-            {blinkMeter}%
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground" dir="ltr">
-          <span>◀</span>
-          <div className="relative h-1.5 flex-1 rounded-full bg-muted">
-            <span
-              className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary transition-all duration-75"
-              style={{ left: `${Math.round((gazeOffset * 0.5 + 0.5) * 100)}%` }}
-            />
-          </div>
-          <span>▶</span>
-          <button
-            type="button"
-            data-eye-ignore="true"
-            onClick={() => {
-              recalibrateEyeRef.current = true
-              flashBadge(lang === 'ar' ? 'تمت معايرة العينين ✓' : 'Eyes Calibrated ✓')
-            }}
-            className="rounded border border-border px-1 py-0.5 text-[9px] font-medium text-foreground hover:border-primary"
-          >
-            {lang === 'ar' ? 'معايرة' : 'Calibrate'}
-          </button>
-        </div>
-
-        {/* Mode Switcher: Eyes-Only vs Head Pointer */}
-        <div className="grid grid-cols-2 gap-1 text-[10px]">
-          <button
-            type="button"
-            data-eye-ignore="true"
-            onClick={() => setEyeMode('eyes-only')}
-            className={cn(
-              'rounded-lg border px-1.5 py-1 font-semibold transition-colors',
-              eyeMode === 'eyes-only' ? 'border-primary bg-primary/20 text-primary' : 'border-border text-muted-foreground',
-            )}
-          >
-            {lang === 'ar' ? 'العينان فقط' : 'Eyes-Only'}
-          </button>
-          <button
-            type="button"
-            data-eye-ignore="true"
-            onClick={() => {
-              neutralRef.current = null
-              setEyeMode('head-pointer')
-            }}
-            className={cn(
-              'rounded-lg border px-1.5 py-1 font-semibold transition-colors',
-              eyeMode === 'head-pointer' ? 'border-primary bg-primary/20 text-primary' : 'border-border text-muted-foreground',
-            )}
-          >
-            {lang === 'ar' ? 'مؤشر الرأس' : 'Head Pointer'}
-          </button>
-        </div>
-
-        {eyeMode === 'eyes-only' ? (
-          <div className="flex items-center justify-between gap-1 text-[10px]">
-            <span className="text-muted-foreground">
-              {autoScan ? (lang === 'ar' ? 'مسح تلقائي' : 'Auto-Scan') : lang === 'ar' ? 'تحكم بنظرة العين' : 'Eye Glance'}
-            </span>
             <button
               type="button"
               data-eye-ignore="true"
-              onClick={() => setAutoScan((v) => !v)}
-              className={cn(
-                'rounded-md border px-1.5 py-0.5 font-semibold',
-                autoScan ? 'border-amber-400/60 bg-amber-500/15 text-amber-300' : 'border-border text-muted-foreground',
-              )}
+              onClick={() => {
+                recalibrateEyeRef.current = true
+                flashBadge(lang === 'ar' ? 'تمت معايرة العينين ✓' : 'Eyes Calibrated ✓')
+              }}
+              className="rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20"
             >
-              {autoScan ? (lang === 'ar' ? 'تلقائي: نشط' : 'Auto: On') : lang === 'ar' ? 'تلقائي: متوقف' : 'Auto: Off'}
+              {lang === 'ar' ? 'معايرة' : 'Calibrate'}
             </button>
           </div>
-        ) : (
-          <div className="flex items-center justify-between gap-1 text-[10px]">
+
+          {/* Right cluster: Mode Switcher + Auto/Dwell options */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <button
+              type="button"
+              data-eye-ignore="true"
+              onClick={() => setEyeMode('eyes-only')}
+              className={cn(
+                'rounded-lg border px-2.5 py-1 font-semibold transition-colors',
+                eyeMode === 'eyes-only' ? 'border-primary bg-primary/20 text-primary' : 'border-border text-muted-foreground',
+              )}
+            >
+              {lang === 'ar' ? 'العينان فقط' : 'Eyes-Only'}
+            </button>
             <button
               type="button"
               data-eye-ignore="true"
               onClick={() => {
                 neutralRef.current = null
-                flashBadge(lang === 'ar' ? 'تم التوسيط ✓' : 'Recentered ✓')
+                setEyeMode('head-pointer')
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-foreground hover:border-primary"
-            >
-              <Crosshair className="size-3" aria-hidden="true" />
-              {lang === 'ar' ? 'توسيط' : 'Center'}
-            </button>
-            <button
-              type="button"
-              data-eye-ignore="true"
-              onClick={() => setDwellEnabled((v) => !v)}
               className={cn(
-                'rounded-md border px-1.5 py-0.5',
-                dwellEnabled ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-300' : 'border-border text-muted-foreground',
+                'rounded-lg border px-2.5 py-1 font-semibold transition-colors',
+                eyeMode === 'head-pointer' ? 'border-primary bg-primary/20 text-primary' : 'border-border text-muted-foreground',
               )}
             >
-              {lang === 'ar' ? (dwellEnabled ? 'تثبيت: نشط' : 'تثبيت: مغلق') : dwellEnabled ? 'Dwell: On' : 'Dwell: Off'}
+              {lang === 'ar' ? 'مؤشر الرأس' : 'Head Pointer'}
             </button>
-          </div>
-        )}
 
-        {eventBadge && (
-          <div className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-center text-[10px] font-semibold text-amber-200">
-            {eventBadge}
+            {eyeMode === 'eyes-only' ? (
+              <button
+                type="button"
+                data-eye-ignore="true"
+                onClick={() => setAutoScan((v) => !v)}
+                className={cn(
+                  'rounded-lg border px-2 py-1 font-semibold',
+                  autoScan ? 'border-amber-400/60 bg-amber-500/15 text-amber-300' : 'border-border text-muted-foreground',
+                )}
+              >
+                {autoScan ? (lang === 'ar' ? 'تلقائي: نشط' : 'Auto: On') : lang === 'ar' ? 'تلقائي: متوقف' : 'Auto: Off'}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  data-eye-ignore="true"
+                  onClick={() => {
+                    neutralRef.current = null
+                    flashBadge(lang === 'ar' ? 'تم التوسيط ✓' : 'Recentered ✓')
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-foreground hover:border-primary"
+                >
+                  <Crosshair className="size-3" aria-hidden="true" />
+                  {lang === 'ar' ? 'توسيط' : 'Center'}
+                </button>
+                <button
+                  type="button"
+                  data-eye-ignore="true"
+                  onClick={() => setDwellEnabled((v) => !v)}
+                  className={cn(
+                    'rounded-lg border px-2 py-1',
+                    dwellEnabled ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-300' : 'border-border text-muted-foreground',
+                  )}
+                >
+                  {lang === 'ar' ? (dwellEnabled ? 'تثبيت: نشط' : 'تثبيت: مغلق') : dwellEnabled ? 'Dwell: On' : 'Dwell: Off'}
+                </button>
+              </>
+            )}
+
+            {eventBadge && (
+              <span className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+                {eventBadge}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Optional zoomed camera preview below the strip when user requests it */}
+        {showPreview && (
+          <div className="mx-auto mt-2 flex max-w-[1500px] flex-wrap items-center gap-3 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+            <span className="text-foreground">
+              {lang === 'ar'
+                ? 'رمشة قصيرة = نقر/اختيار · رمشة طويلة (ثانية) = إغلاق كيبورد الرمش · نظرة يمين/يسار = تنقّل دون تحريك الرأس.'
+                : 'Short blink = Click · Long blink (1s) = Close Blink Keyboard · Glance Left/Right = Navigate without moving head.'}
+            </span>
           </div>
         )}
       </div>

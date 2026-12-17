@@ -80,6 +80,7 @@ function Workspace() {
       <PwaRegister />
       {!entered && <IntroGate onEnter={handleEnter} />}
       <TopBar onShowIntro={handleShowIntro} />
+      <EyeBlinkController />
       <main id="workspace" role="tabpanel" aria-labelledby={`tab-${mode}`} className={cn('flex-1 p-3 md:p-6', eyeControl && 'pb-24')}>
         {showSingleColumnLauncher ? (
           <StudyStudio />
@@ -218,7 +219,6 @@ function Workspace() {
       <BlindfoldCurtain />
       <ReadingRulerOverlay />
       <SwitchScanner />
-      <EyeBlinkController />
       <BlinkKeyboardOverlay />
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {liveMessage}
