@@ -33,24 +33,41 @@ interface FaceLandmarkerLike {
 
 function getEyeScannableElements(): HTMLElement[] {
   const openDialog = document.querySelector<HTMLElement>('dialog[open]')
-  const root: ParentNode = openDialog ?? document
-  const nodes = Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), [role="tab"]:not([aria-disabled="true"]), a[href], input[type="checkbox"]:not(:disabled)',
-    ),
-  )
-  return nodes.filter((el) => {
-    if (el.dataset.eyeIgnore === 'true') return false
-    if (el.closest('[data-eye-keyboard="true"]')) return false
-    if (el.closest('[data-eye-panel="true"]')) return false
-    const style = window.getComputedStyle(el)
-    if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false
-    const rect = el.getBoundingClientRect()
-    if (rect.width < 12 || rect.height < 12) return false
-    // Inside an open modal dialog, keep ALL controls scannable so auto-scroll reaches items below the fold!
-    if (openDialog) return true
-    return rect.bottom > 4 && rect.top < window.innerHeight - 4
-  })
+  const selector =
+    'button:not(:disabled), [role="tab"]:not([aria-disabled="true"]), a[href], input[type="checkbox"]:not(:disabled)'
+
+  const filterVisible = (list: HTMLElement[]) =>
+    list.filter((el) => {
+      if (el.dataset.eyeIgnore === 'true') return false
+      if (el.closest('[data-eye-keyboard="true"]')) return false
+      if (el.closest('[data-eye-panel="true"]')) return false
+      const style = window.getComputedStyle(el)
+      if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false
+      const rect = el.getBoundingClientRect()
+      return rect.width >= 12 && rect.height >= 12
+    })
+
+  if (openDialog) {
+    return filterVisible(Array.from(openDialog.querySelectorAll<HTMLElement>(selector)))
+  }
+
+  // Prioritize app body (<main>) first, then bottom dock, then TopBar (<header>) last!
+  const mainEl = document.querySelector('main')
+  const dockEl = document.querySelector('[role="toolbar"]')
+  const headerEl = document.querySelector('header')
+  const mainItems = mainEl ? filterVisible(Array.from(mainEl.querySelectorAll<HTMLElement>(selector))) : []
+  const dockItems = dockEl ? filterVisible(Array.from(dockEl.querySelectorAll<HTMLElement>(selector))) : []
+  const headerItems = headerEl ? filterVisible(Array.from(headerEl.querySelectorAll<HTMLElement>(selector))) : []
+
+  const seen = new Set<HTMLElement>()
+  const ordered: HTMLElement[] = []
+  for (const el of [...mainItems, ...dockItems, ...headerItems]) {
+    if (!seen.has(el)) {
+      seen.add(el)
+      ordered.push(el)
+    }
+  }
+  return ordered
 }
 
 function scoreOf(cats: { categoryName: string; score: number }[] | undefined, name: string): number {
