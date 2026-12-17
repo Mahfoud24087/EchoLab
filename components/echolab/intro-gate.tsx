@@ -1,7 +1,20 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, AudioWaveform, BookOpen, Eye, Globe2, Hand, Languages, Sparkles, Volume2 } from 'lucide-react'
+import {
+  ArrowRight,
+  AudioWaveform,
+  BookOpen,
+  Eye,
+  Hand,
+  Headphones,
+  Languages,
+  Moon,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Volume2,
+} from 'lucide-react'
 import { getAudioEngine, valueToFrequency } from '@/lib/echolab/audio-engine'
 import { cn } from '@/lib/utils'
 import { useStore } from './store'
@@ -23,8 +36,10 @@ interface StoryPillar {
   num: string
   image: string
   icon: typeof Eye
-  enPill: string
-  arPill: string
+  enTitle: string
+  arTitle: string
+  enBadge: string
+  arBadge: string
   enCaption: string
   arCaption: string
   accent: 'amber' | 'cyan'
@@ -36,10 +51,12 @@ const STORIES: StoryPillar[] = [
     num: '01',
     image: '/intro/scene-motor.jpg',
     icon: Hand,
-    enPill: 'Motor · Head Pointer & Blink Control',
-    arPill: 'الإعاقة الحركية · مؤشر الرأس والرمش',
-    enCaption: 'Motor Disabilities · Steer with Head Pointer, click by Blink or Dwell & type with Row-Column Blink Keyboard (100% on-device)',
-    arCaption: 'الإعاقة الحركية · تحكّم بمؤشر الرأس والرمش واكتب بكيبورد الرمش دون لمس الجهاز (100% محلي)',
+    enTitle: 'Head Pointer & Blink',
+    arTitle: 'مؤشر الرأس والرمش',
+    enBadge: '100% On-Device · No Touch',
+    arBadge: '100% محلي · بلا لمس',
+    enCaption: 'Steer smoothly with head motion, click by blink or 1.2s dwell, and type via Blink Keyboard.',
+    arCaption: 'تحكّم بسلاسة بحركة الرأس، انقر بالرمش أو التثبيت، واكتب بكيبورد الرمش دون لمس الجهاز.',
     accent: 'amber',
   },
   {
@@ -47,10 +64,12 @@ const STORIES: StoryPillar[] = [
     num: '02',
     image: '/intro/scene-dyslexia.jpg',
     icon: BookOpen,
-    enPill: 'Dyslexia · Reading Ruler & EchoCast',
-    arPill: 'عُسر القراءة · مسطرة القراءة وEchoCast',
-    enCaption: 'Dyslexia Support · Spaced Easy-Read text, Reading Ruler focus band & 2-voice EchoCast podcasts',
-    arCaption: 'عُسر القراءة · نصوص مبسّطة متباعدة، مسطرة قراءة أفقية، وبودكاست EchoCast ثنائي الصوت',
+    enTitle: 'Dyslexia & EchoCast',
+    arTitle: 'عُسر القراءة وEchoCast',
+    enBadge: 'Reading Ruler · 2-Voice Audio',
+    arBadge: 'مسطرة القراءة · بودكاست ثنائي',
+    enCaption: 'Calm spaced typography, interactive Reading Ruler focus band, and natural 2-voice study podcasts.',
+    arCaption: 'خطوط مريحة متباعدة، مسطرة قراءة أفقية تمنع تشتت العين، وبودكاست ثنائي الصوت.',
     accent: 'cyan',
   },
   {
@@ -58,10 +77,12 @@ const STORIES: StoryPillar[] = [
     num: '03',
     image: '/intro/scene-blind.jpg',
     icon: Eye,
-    enPill: 'Blind · Spatial Audio (Beta)',
-    arPill: 'المكفوفون · الصوت المكاني (تجريبي Beta)',
-    enCaption: 'Blind & Low Vision (Active Beta) · Offline STEM graphs & Draw-to-Sound tactile SVG sheets in continuous development',
-    arCaption: 'المكفوفون وضعاف البصر (تجريبي Beta قيد التطوير) · رسوم صوتية مكانية وأوراق برايل لمسية SVG',
+    enTitle: 'Spatial Audio (Beta)',
+    arTitle: 'الصوت المكاني (تجريبي)',
+    enBadge: 'Active Beta · Tactile SVG',
+    arBadge: 'تجريبي Beta · طباعة برايل SVG',
+    enCaption: 'Hear math curves in stereo L↔R pitch and export touchable tactile Braille SVG diagrams.',
+    arCaption: 'اسمع المنحنيات بصوت مكاني ستيريو يمين/يسار واطبع رسوماً لمسية قابلة للطباعة لبرايل.',
     accent: 'amber',
   },
   {
@@ -69,22 +90,28 @@ const STORIES: StoryPillar[] = [
     num: '04',
     image: '/intro/scene-language.jpg',
     icon: Languages,
-    enPill: 'Bilingual · Offline-First SDG 4',
-    arPill: 'ثنائي اللغة · تعليم مستدام SDG 4',
-    enCaption: 'Sustainable Education (SDG 4 & 10) · Free, zero-install AR/EN studio for low-resource schools',
-    arCaption: 'تعليم مستدام (الهدف 4 و10) · تطبيق مجاني بلا تثبيت يعمل دون إنترنت للمدارس محدودة الموارد',
+    enTitle: 'Bilingual SDG 4 & 10',
+    arTitle: 'ثنائي اللغة · SDG 4 & 10',
+    enBadge: 'Free · Offline-Ready',
+    arBadge: 'مجاني · يعمل بلا تثبيت',
+    enCaption: 'Zero-install AR/EN adaptive studio for any subject — built for inclusive, low-resource schools.',
+    arCaption: 'استوديو مجاني بلا تثبيت بالعربية والإنجليزية لكل التخصصات والمدارس محدودة الموارد.',
     accent: 'cyan',
   },
 ]
 
 export function IntroGate({ onEnter }: { onEnter: () => void }) {
-  const { lang, setLang, motion, unlockAudio, announce } = useStore()
+  const { lang, setLang, theme, setTheme, motion, unlockAudio, announce } = useStore()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const skipBtnRef = useRef<HTMLButtonElement>(null)
   const [focus, setFocus] = useState<AssistiveFocus>(0)
   const [lockedFocus, setLockedFocus] = useState(false)
   const [exiting, setExiting] = useState(false)
   const [lowBandwidth, setLowBandwidth] = useState(false)
+  const [playingSound, setPlayingSound] = useState(false)
+  const [reticle, setReticle] = useState({ x: 52, y: 44 })
+
+  const isLight = theme === 'light'
 
   useEffect(() => {
     skipBtnRef.current?.focus()
@@ -100,12 +127,12 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
   const pointerRef = useRef<{ x: number; y: number; active: boolean }>({ x: 0.5, y: 0.5, active: false })
   const ripplesRef = useRef<Ripple[]>([])
 
-  // Gently transition across the 4 real student scenes every 5s unless user clicked/scrolled to one
+  // Gently transition across the 4 student stories every 5.5s unless user picked one
   useEffect(() => {
     if (motion === 'reduce' || lockedFocus) return
     const id = setInterval(() => {
       setFocus((s) => ((s + 1) % 4) as AssistiveFocus)
-    }, 5000)
+    }, 5500)
     return () => clearInterval(id)
   }, [motion, lockedFocus])
 
@@ -133,14 +160,14 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
       x,
       y,
       radius: 14,
-      maxRadius: Math.max(window.innerWidth, window.innerHeight) * 0.55,
-      alpha: 0.85,
+      maxRadius: Math.max(window.innerWidth, window.innerHeight) * 0.48,
+      alpha: 0.8,
       color,
     })
     if (ripplesRef.current.length > 8) ripplesRef.current.shift()
   }
 
-  // 60fps Acoustic Waveform & Echolocation Ripples over the full-bleed student scenes
+  // 60fps Acoustic Waveform & Echolocation Ripples
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -171,25 +198,23 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
       pulseRef.current *= 0.94
       if (!reduce) t += 0.02
 
-      // Gentle echolocation sonar pulse from center
-      if (!reduce && now - lastAutoSonar > 2400) {
+      if (!reduce && now - lastAutoSonar > 2800) {
         lastAutoSonar = now
         ripplesRef.current.push({
           x: cx,
           y: cy,
           radius: 24,
-          maxRadius: Math.max(w, h) * 0.6,
-          alpha: 0.42,
+          maxRadius: Math.max(w, h) * 0.52,
+          alpha: 0.35,
           color: focusRef.current % 2 === 0 ? 'amber' : 'cyan',
         })
         if (ripplesRef.current.length > 8) ripplesRef.current.shift()
       }
 
-      // 1. Echolocation Ripples
       for (let i = ripplesRef.current.length - 1; i >= 0; i--) {
         const rp = ripplesRef.current[i]
         if (!reduce) {
-          rp.radius += 3.8
+          rp.radius += 3.6
           rp.alpha *= 0.985
         }
         if (rp.radius > rp.maxRadius || rp.alpha < 0.02) {
@@ -200,21 +225,21 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2)
         ctx.strokeStyle =
           rp.color === 'amber'
-            ? `rgba(245, 158, 11, ${rp.alpha * 0.36})`
-            : `rgba(34, 211, 238, ${rp.alpha * 0.36})`
+            ? `rgba(245, 158, 11, ${rp.alpha * 0.28})`
+            : `rgba(20, 184, 166, ${rp.alpha * 0.28})`
         ctx.lineWidth = 1.5
         ctx.stroke()
       }
 
-      // 2. Live Stereo Acoustic Waveform across the lower third
-      const waveY = h - 92
+      // Live Stereo Acoustic Waveform across the lower edge
+      const waveY = h - 72
       for (let layer = 0; layer < 2; layer++) {
         ctx.beginPath()
-        ctx.strokeStyle = layer === 0 ? 'rgba(34, 211, 238, 0.45)' : 'rgba(245, 158, 11, 0.38)'
-        ctx.lineWidth = layer === 0 ? 2 : 1.4
+        ctx.strokeStyle = layer === 0 ? 'rgba(20, 184, 166, 0.36)' : 'rgba(245, 158, 11, 0.32)'
+        ctx.lineWidth = layer === 0 ? 2 : 1.3
         for (let x = 0; x <= w; x += 12) {
           const env = Math.sin((x / w) * Math.PI)
-          const amp = (12 + layer * 8) * (1 + pulseRef.current * 0.6)
+          const amp = (10 + layer * 7) * (1 + pulseRef.current * 0.6)
           const y =
             waveY +
             Math.sin(x * 0.014 + t * (2 + layer) + focusRef.current) * amp * env +
@@ -247,6 +272,8 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
 
   const handleTestSound = () => {
     unlockAudio()
+    setPlayingSound(true)
+    setTimeout(() => setPlayingSound(false), 1200)
     const eng = getAudioEngine()
     spawnRipple(window.innerWidth / 2, window.innerHeight / 2, 'amber')
     const notes = [0.15, 0.42, 0.68, 0.95]
@@ -264,8 +291,8 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     })
     announce(
       lang === 'ar'
-        ? 'مرحباً بك في إيكو لاب. مصمّم للمكفوفين وعُسر القراءة وذوي الإعاقة الحركية في كل المواد واللغات.'
-        : 'Welcome to EchoLab. Built for blind, dyslexic, and motor-impaired learners across every subject and language.',
+        ? 'مرحباً بك في إيكو لاب. مصمّم لمؤشر الرأس وعُسر القراءة والصوت المكاني في كل المواد واللغات.'
+        : 'Welcome to EchoLab. Built for Head Pointer control, dyslexia reading focus, and spatial audio across every subject.',
       { speak: true },
     )
   }
@@ -275,26 +302,30 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     getAudioEngine().welcomeChord()
     spawnRipple(window.innerWidth / 2, window.innerHeight / 2, 'amber')
     setExiting(true)
-    setTimeout(onEnter, 360)
+    setTimeout(onEnter, 320)
   }
 
   const activeStory = STORIES[focus]
+  const ActiveIcon = activeStory.icon
 
   return (
     <div
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
       onPointerMove={(e) => {
-        pointerRef.current = {
-          x: e.clientX / Math.max(1, window.innerWidth),
-          y: e.clientY / Math.max(1, window.innerHeight),
-          active: true,
-        }
+        const nx = e.clientX / Math.max(1, window.innerWidth)
+        const ny = e.clientY / Math.max(1, window.innerHeight)
+        pointerRef.current = { x: nx, y: ny, active: true }
+        setReticle({
+          x: Math.min(82, Math.max(18, nx * 100)),
+          y: Math.min(76, Math.max(20, ny * 100)),
+        })
       }}
       onPointerDown={(e) => {
         spawnRipple(e.clientX, e.clientY, 'cyan')
       }}
       className={cn(
-        'fixed inset-0 z-[100] flex flex-col justify-between overflow-y-auto overflow-x-hidden bg-[#040711] text-slate-100 transition-opacity duration-300',
+        'fixed inset-0 z-[100] flex flex-col justify-between overflow-y-auto overflow-x-hidden transition-all duration-300',
+        isLight ? 'bg-[#f8fafc] text-slate-900' : 'bg-[#050814] text-slate-100',
         exiting ? 'pointer-events-none opacity-0' : 'opacity-100',
       )}
       role="dialog"
@@ -302,49 +333,83 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
       aria-label={lang === 'ar' ? 'ترحيب إيكو لاب — اضغط تخطي للدخول المباشر' : 'EchoLab Welcome — press Skip to enter directly'}
       aria-describedby="intro-gate-desc"
     >
-      {/* Full-bleed Ken Burns Real Student Photography behind all writing (skipped on slow 2G / Save-Data) */}
-      {!lowBandwidth && (
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {/* Ambient Mesh Aurora + Subtle Background Student Texture */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div
+          className={cn(
+            'absolute -top-40 start-1/4 h-[460px] w-[460px] rounded-full blur-[120px] transition-colors duration-700',
+            isLight ? 'bg-amber-300/25' : 'bg-amber-500/15',
+          )}
+        />
+        <div
+          className={cn(
+            'absolute -bottom-32 end-1/4 h-[420px] w-[420px] rounded-full blur-[120px] transition-colors duration-700',
+            isLight ? 'bg-teal-300/25' : 'bg-cyan-500/12',
+          )}
+        />
+        {!lowBandwidth && (
           <img
-            key={activeStory.num}
+            key={`bg-${activeStory.num}`}
             src={activeStory.image}
             alt=""
             decoding="async"
-            className="absolute inset-0 h-full w-full scale-105 object-cover opacity-70 transition-opacity duration-700"
+            className={cn(
+              'absolute inset-0 h-full w-full scale-105 object-cover transition-opacity duration-700',
+              isLight ? 'opacity-[0.06]' : 'opacity-[0.16]',
+            )}
           />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(circle at 50% 45%, rgba(4,7,17,0.34) 0%, rgba(4,7,17,0.76) 58%, rgba(4,7,17,0.96) 100%)',
-            }}
-          />
-        </div>
-      )}
+        )}
+      </div>
 
       {/* 60fps Acoustic Waveform & Sonar Canvas */}
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true" />
 
-      {/* Top minimal bar — Skip button is FIRST in DOM order and receives initial keyboard/SR focus */}
-      <header className="relative z-20 flex items-center justify-between px-5 py-3.5 sm:px-8">
-        <div className="flex items-center gap-3">
+      {/* Top Glass Header — Skip button FIRST in DOM order */}
+      <header className="relative z-20 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-8">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             ref={skipBtnRef}
             type="button"
             onClick={handleEnter}
-            className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 backdrop-blur-md transition hover:bg-amber-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+            className={cn(
+              'rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400',
+              isLight
+                ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20'
+                : 'border-amber-400/45 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25',
+            )}
           >
             {lang === 'ar' ? 'تخطي إلى التطبيق' : 'Skip to App'}
           </button>
+
           <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/30">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25">
               <AudioWaveform className="h-5 w-5" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-white">EchoLab</span>
+            <span className={cn('text-lg font-bold tracking-tight', isLight ? 'text-slate-900' : 'text-white')}>
+              EchoLab
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTheme(isLight ? 'studio' : 'light')}
+            aria-pressed={isLight}
+            aria-label={isLight ? (lang === 'ar' ? 'الوضع الداكن' : 'Dark mode') : lang === 'ar' ? 'الوضع الأبيض الفاتح' : 'White / Light mode'}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium backdrop-blur-md transition',
+              isLight
+                ? 'border-slate-300 bg-white text-slate-800 shadow-sm hover:bg-slate-100'
+                : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10',
+            )}
+          >
+            {isLight ? <Moon className="h-3.5 w-3.5 text-slate-700" /> : <Sun className="h-3.5 w-3.5 text-amber-400" />}
+            <span className="hidden sm:inline">
+              {isLight ? (lang === 'ar' ? 'داكن' : 'Dark') : lang === 'ar' ? 'أبيض' : 'White'}
+            </span>
+          </button>
+
           <Segmented
             label={lang === 'ar' ? 'اختيار اللغة' : 'Select language'}
             value={lang}
@@ -357,87 +422,198 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         </div>
       </header>
 
-      {/* Right-side Still-Out-There style 4-stop Student Story Rail */}
-      <nav
-        aria-label={lang === 'ar' ? 'قصص الطلاب' : 'Student stories'}
-        className="fixed end-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-end gap-3 md:flex"
-      >
-        {STORIES.map((st) => {
-          const isCurr = focus === st.id
-          return (
-            <button
-              key={st.num}
-              type="button"
-              onClick={() => selectStory(st.id)}
-              className="group flex items-center gap-2.5 text-end"
+      {/* Main Split Editorial Hero + Live Interactive Showcase Card */}
+      <main className="relative z-20 mx-auto my-auto grid w-full max-w-6xl grid-cols-1 items-center gap-7 px-4 py-4 sm:px-8 lg:grid-cols-12 lg:gap-10">
+        {/* Left / Start Column: Clean Typography & Primary Actions */}
+        <div className="flex flex-col items-start text-start lg:col-span-7">
+          <div
+            className={cn(
+              'mb-4 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold backdrop-blur-md',
+              isLight
+                ? 'border-amber-500/35 bg-amber-500/10 text-amber-800'
+                : 'border-amber-400/35 bg-amber-500/10 text-amber-300',
+            )}
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              {lang === 'ar'
+                ? 'SDG 4 & 10 • يعمل 100% محلياً بالكاميرا والصوت • مجاني وبلا تثبيت'
+                : 'SDG 4 & 10 · 100% On-Device Privacy · Free & Zero-Install'}
+            </span>
+          </div>
+
+          <h1
+            className={cn(
+              'text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl xl:text-[3.5rem]',
+              isLight ? 'text-slate-950' : 'text-white',
+            )}
+          >
+            {lang === 'ar' ? 'تعلّم بلا حواجز. ' : 'Learn Without Barriers. '}
+            <span
+              className={cn(
+                'bg-gradient-to-l bg-clip-text text-transparent',
+                isLight
+                  ? 'from-amber-600 via-orange-500 to-teal-600'
+                  : 'from-amber-300 via-orange-400 to-cyan-300',
+              )}
             >
-              <span
-                className={cn(
-                  'font-mono text-[11px] transition-opacity',
-                  isCurr ? 'text-amber-300 opacity-100' : 'text-slate-300/70 opacity-70 group-hover:opacity-100',
-                )}
-              >
-                {st.num}
-              </span>
-              <span
-                className={cn(
-                  'h-2.5 w-2.5 rounded-full border transition-all',
-                  isCurr
-                    ? 'scale-125 border-amber-300 bg-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.9)]'
-                    : 'border-white/35 bg-white/10 group-hover:border-cyan-300',
-                )}
+              {lang === 'ar' ? 'بالرأس والصوت والتركيز.' : 'By Head, Sound & Focus.'}
+            </span>
+          </h1>
+
+          <p
+            id="intro-gate-desc"
+            className={cn(
+              'mt-4 max-w-xl text-pretty text-sm leading-relaxed sm:text-base',
+              isLight ? 'text-slate-600' : 'text-slate-300',
+            )}
+          >
+            {lang === 'ar'
+              ? 'منصة تعليمية شاملة: تحكّم بمؤشر الرأس والرمش بالكاميرا دون لمس، اقرأ بهدوء مع مسطرة عُسر القراءة وبودكاست EchoCast، وحوّل أي درس أو صورة إلى شرح تفاعلي.'
+              : 'An inclusive learning studio: navigate hands-free with Head Pointer & Blink, read calmly with Dyslexia focus tools and EchoCast, and turn any lesson or photo into interactive study.'}
+          </p>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Btn
+              variant="primary"
+              onClick={handleEnter}
+              className="h-12 gap-2.5 rounded-2xl px-7 text-base font-bold shadow-xl shadow-amber-500/25 transition-transform hover:scale-[1.02]"
+            >
+              <span>{lang === 'ar' ? 'ادخل إلى EchoLab' : 'Enter EchoLab'}</span>
+              <ArrowRight className={cn('h-4 w-4', lang === 'ar' && 'rotate-180')} />
+            </Btn>
+
+            <Btn
+              variant="outline"
+              onClick={handleTestSound}
+              className={cn(
+                'h-12 gap-2.5 rounded-2xl px-5 text-sm font-semibold backdrop-blur-md transition',
+                isLight
+                  ? 'border-slate-300 bg-white/90 text-slate-800 hover:border-teal-500 hover:text-teal-700'
+                  : 'border-white/20 bg-white/5 text-slate-100 hover:border-cyan-400/50 hover:text-cyan-200',
+              )}
+            >
+              <Volume2 className={cn('h-4 w-4', isLight ? 'text-teal-600' : 'text-cyan-400')} />
+              <span>{lang === 'ar' ? 'اسمع تجربة الصوت المكاني' : 'Hear Spatial Sound'}</span>
+              {playingSound && (
+                <span className="inline-flex items-end gap-0.5" aria-hidden="true">
+                  <span className="h-3 w-0.5 animate-pulse rounded-full bg-amber-400" />
+                  <span className="h-4 w-0.5 animate-pulse rounded-full bg-cyan-400" />
+                  <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-amber-400" />
+                </span>
+              )}
+            </Btn>
+          </div>
+
+          <p className={cn('mt-3 inline-flex items-center gap-1.5 text-xs', isLight ? 'text-slate-500' : 'text-slate-400')}>
+            <Headphones className="h-3.5 w-3.5 text-amber-500" />
+            <span>
+              {lang === 'ar'
+                ? 'يُفضّل استخدام سماعات الرأس لسماع التوزيع الصوتي المكاني (يمين / يسار).'
+                : 'Headphones recommended for stereo left-to-right spatial audio.'}
+            </span>
+          </p>
+        </div>
+
+        {/* Right / End Column: Crisp Live Interactive Student Showcase Card */}
+        <div className="lg:col-span-5">
+          <div
+            className={cn(
+              'group relative overflow-hidden rounded-3xl border shadow-2xl transition-all duration-500',
+              isLight
+                ? 'border-slate-200/90 bg-white shadow-slate-900/10'
+                : 'border-white/15 bg-[#0b1224]/90 shadow-black/60',
+            )}
+          >
+            {/* Un-obscured Real Student Photography Window */}
+            <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/11]">
+              {!lowBandwidth ? (
+                <img
+                  key={activeStory.num}
+                  src={activeStory.image}
+                  alt={lang === 'ar' ? activeStory.arTitle : activeStory.enTitle}
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-slate-900 text-amber-400">
+                  <AudioWaveform className="h-12 w-12" />
+                </div>
+              )}
+
+              {/* Soft bottom gradient only so the student's face stays crystal clear */}
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(5,8,20,0.08) 0%, rgba(5,8,20,0.12) 55%, rgba(5,8,20,0.82) 100%)',
+                }}
               />
-            </button>
-          )
-        })}
-      </nav>
 
-      {/* Centered Hero Typography floating seamlessly over the real student photography */}
-      <main className="relative z-20 mx-auto flex max-w-2xl flex-col items-center px-6 text-center">
-        <div className="mb-3.5 inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-[#040711]/75 px-4 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-amber-300 shadow-lg backdrop-blur-md">
-          <Sparkles className="h-3.5 w-3.5 shrink-0" />
-          <span>{lang === 'ar' ? activeStory.arCaption : activeStory.enCaption}</span>
+              {/* Top-left Live Pillar Badge */}
+              <div className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                <span
+                  className={cn(
+                    'h-2 w-2 rounded-full',
+                    activeStory.accent === 'amber' ? 'bg-amber-400 shadow-[0_0_8px_#f59e0b]' : 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]',
+                  )}
+                />
+                <span>{lang === 'ar' ? activeStory.arBadge : activeStory.enBadge}</span>
+              </div>
+
+              {/* Interactive Live Head-Pointer Reticle preview on Story 01 */}
+              {focus === 0 && (
+                <div
+                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-150"
+                  style={{ left: `${reticle.x}%`, top: `${reticle.y}%` }}
+                  aria-hidden="true"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-amber-400 bg-amber-400/15 shadow-[0_0_18px_rgba(245,158,11,0.65)]">
+                    <div className="h-2 w-2 rounded-full bg-amber-300" />
+                  </div>
+                </div>
+              )}
+
+              {/* Subtle Reading Ruler band preview on Story 02 */}
+              {focus === 1 && (
+                <div
+                  className="pointer-events-none absolute inset-x-4 top-1/2 h-8 -translate-y-1/2 rounded-lg border border-cyan-300/60 bg-cyan-400/15 backdrop-blur-[1px]"
+                  aria-hidden="true"
+                />
+              )}
+
+              {/* Bottom caption inside the media frame */}
+              <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 text-white">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/90 text-slate-950">
+                    <ActiveIcon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold sm:text-sm">
+                      {lang === 'ar' ? activeStory.arTitle : activeStory.enTitle}
+                    </div>
+                  </div>
+                </div>
+                <span className="rounded-md bg-black/55 px-2 py-0.5 font-mono text-[11px] text-amber-300 backdrop-blur-sm">
+                  {activeStory.num} / 04
+                </span>
+              </div>
+            </div>
+
+            {/* Clean Footer Description inside Showcase Card */}
+            <div className={cn('px-4 py-3 text-xs leading-relaxed sm:px-5', isLight ? 'text-slate-600' : 'text-slate-300')}>
+              <div className="flex items-start gap-2">
+                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                <span>{lang === 'ar' ? activeStory.arCaption : activeStory.enCaption}</span>
+              </div>
+            </div>
+          </div>
         </div>
-
-        <h1 className="text-balance text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_6px_30px_rgba(0,0,0,0.95)] sm:text-5xl md:text-6xl">
-          {lang === 'ar' ? 'تعلّم بلا حواجز. بالرأس والصوت والتركيز.' : 'Learn Without Barriers. By Head, Sound & Focus.'}
-        </h1>
-
-        <p id="intro-gate-desc" className="mt-3.5 max-w-xl text-pretty rounded-2xl bg-[#040711]/70 px-4 py-2.5 text-xs leading-relaxed text-slate-200 backdrop-blur-md sm:px-5 sm:text-base">
-          {lang === 'ar'
-            ? 'منصة ويب مجانية بلا تثبيت: تحكّم بمؤشر الرأس والرمش بالكاميرا (100% محلي)، أدوات عُسر القراءة وبودكاست EchoCast، واستوديو تكيّفي للعلوم والبرمجة واللغات (SDG 4 & 10).'
-            : 'A free, zero-install learning studio: hands-free Head Pointer & Blink camera control (100% on-device), dyslexia reading tools, EchoCast podcasts, and an adaptive STEM & language studio (SDG 4 & 10).'}
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Btn
-            variant="primary"
-            onClick={handleEnter}
-            className="h-11 gap-2 rounded-xl px-7 text-base font-bold shadow-xl shadow-amber-500/30 transition-transform hover:scale-[1.03]"
-          >
-            <span>{lang === 'ar' ? 'ادخل إلى EchoLab' : 'Enter EchoLab'}</span>
-            <ArrowRight className={cn('h-4 w-4', lang === 'ar' && 'rotate-180')} />
-          </Btn>
-
-          <Btn
-            variant="outline"
-            onClick={handleTestSound}
-            className="h-11 gap-2 rounded-xl border-white/25 bg-[#080d1a]/80 px-5 text-sm font-medium text-slate-100 backdrop-blur-md hover:border-cyan-400/50 hover:text-cyan-200"
-          >
-            <Volume2 className="h-4 w-4 text-cyan-400" />
-            <span>{lang === 'ar' ? 'اسمع تجربة الصوت المكاني' : 'Hear Spatial Sound'}</span>
-          </Btn>
-        </div>
-        <p className="mt-2.5 text-[11px] text-slate-300/85">
-          {lang === 'ar'
-            ? '🎧 يُفضّل استخدام سماعات الرأس لسماع التوزيع الصوتي المكاني (يمين / يسار).'
-            : '🎧 Headphones recommended for stereo left-to-right spatial audio.'}
-        </p>
       </main>
 
-      {/* Bottom Interactive Student Category Pills */}
-      <footer className="relative z-20 mx-auto flex w-full max-w-4xl flex-col items-center gap-1.5 px-4 pb-4">
-        <div className="flex flex-wrap items-center justify-center gap-2">
+      {/* Balanced 4-Card Interactive Pillar Bar (2x2 on mobile, 4-col on desktop — never wraps unevenly) */}
+      <footer className="relative z-20 mx-auto w-full max-w-6xl px-4 pb-4 pt-1 sm:px-8">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
           {STORIES.map((st) => {
             const Icon = st.icon
             const active = focus === st.id
@@ -447,14 +623,36 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                 type="button"
                 onClick={() => selectStory(st.id)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur-md transition',
+                  'group flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-start backdrop-blur-md transition-all',
                   active
-                    ? 'border-amber-400/80 bg-amber-500/25 text-amber-200 shadow-lg shadow-amber-500/20'
-                    : 'border-white/15 bg-[#080d1a]/75 text-slate-200 hover:border-white/30 hover:text-white',
+                    ? isLight
+                      ? 'border-amber-500 bg-amber-50 text-slate-900 shadow-md shadow-amber-500/10'
+                      : 'border-amber-400/70 bg-amber-500/15 text-amber-100 shadow-lg shadow-amber-500/10'
+                    : isLight
+                      ? 'border-slate-200 bg-white/85 text-slate-700 hover:border-slate-300 hover:bg-white'
+                      : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:bg-white/[0.08] hover:text-white',
                 )}
               >
-                <Icon className={cn('h-3.5 w-3.5', active ? 'text-amber-400' : 'text-cyan-400')} />
-                <span>{lang === 'ar' ? st.arPill : st.enPill}</span>
+                <span
+                  className={cn(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors',
+                    active
+                      ? 'bg-amber-500 text-slate-950'
+                      : isLight
+                        ? 'bg-slate-100 text-slate-600 group-hover:text-amber-600'
+                        : 'bg-white/10 text-cyan-300 group-hover:text-amber-300',
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-semibold">
+                    {lang === 'ar' ? st.arTitle : st.enTitle}
+                  </div>
+                  <div className={cn('truncate text-[10px]', isLight ? 'text-slate-500' : 'text-slate-400')}>
+                    {lang === 'ar' ? st.arBadge : st.enBadge}
+                  </div>
+                </div>
               </button>
             )
           })}
