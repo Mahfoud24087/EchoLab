@@ -227,22 +227,9 @@ export function EyeBlinkController() {
       flashBadge(langRef.current === 'ar' ? '👁️ رمشة ← اختيار' : '👁️ Blink → Select')
       return
     }
-    if (eyeModeRef.current === 'head-pointer') {
-      const { x, y } = smoothRef.current
-      triggerHeadClick(x, y)
-      return
-    }
-    const el = activeElRef.current
-    if (el) {
-      const r = el.getBoundingClientRect()
-      setClickPulse({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
-      setTimeout(() => setClickPulse(null), 420)
-      const lbl = el.getAttribute('aria-label') || el.innerText?.trim()?.slice(0, 34) || ''
-      flashBadge(langRef.current === 'ar' ? `👁️ نقر: ${lbl}` : `👁️ Clicked: ${lbl}`)
-      el.click()
-      requestAnimationFrame(() => syncActiveRect())
-    }
-  }, [unlockAudio, flashBadge, triggerHeadClick, syncActiveRect])
+    const { x, y } = smoothRef.current
+    triggerHeadClick(x, y)
+  }, [unlockAudio, flashBadge, triggerHeadClick])
 
   const triggerBlinkRef = useRef(triggerBlinkAction)
   triggerBlinkRef.current = triggerBlinkAction
@@ -268,32 +255,14 @@ export function EyeBlinkController() {
     window.dispatchEvent(new CustomEvent('echolab:camera-snap', { detail: { dataUrl } }))
   }, [announce, lang, unlockAudio, flashBadge, setMode])
 
-  // Keep scanBox locked to the active element on scroll/resize (never floats in mid-air!)
+  // Keep scanBox unused when using unified 2D Eye-Gaze Circle, clean up any old attribute
   useEffect(() => {
-    if (!eyeControl || eyeMode !== 'eyes-only' || blinkKeyboardOpen) {
-      setScanBox(null)
-      return
+    setScanBox(null)
+    if (activeElRef.current) {
+      activeElRef.current.removeAttribute('data-eye-active')
+      activeElRef.current = null
     }
-    updateScanHighlight(scanIdxRef.current, { scroll: false })
-    const onMove = () => syncActiveRect()
-    window.addEventListener('scroll', onMove, { capture: true, passive: true })
-    window.addEventListener('resize', onMove, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', onMove, true)
-      window.removeEventListener('resize', onMove)
-      if (activeElRef.current) activeElRef.current.removeAttribute('data-eye-active')
-    }
-  }, [eyeControl, eyeMode, blinkKeyboardOpen, updateScanHighlight, syncActiveRect])
-
-  // Optional Auto-Scan ONLY when explicitly enabled AND face is open-eyed!
-  useEffect(() => {
-    if (!eyeControl || eyeMode !== 'eyes-only' || paused || blinkKeyboardOpen || !autoScan) return
-    const id = setInterval(() => {
-      if (!faceDetectedRef.current || eyesClosedRef.current || pausedRef.current) return
-      updateScanHighlight(scanIdxRef.current + 1)
-    }, 1850)
-    return () => clearInterval(id)
-  }, [eyeControl, eyeMode, paused, blinkKeyboardOpen, autoScan, updateScanHighlight])
+  }, [eyeControl, eyeMode, blinkKeyboardOpen])
 
   // Keyboard shortcuts (Space = Blink, Arrows = Glance, R = Recenter, Esc = Close)
   useEffect(() => {
@@ -349,10 +318,12 @@ export function EyeBlinkController() {
 
     // Adaptive per-user baseline (prevents 66% open-eye false "eyes closed"!)
     let baseBlink = 0.25
-    let baseGaze = 0.5
+    let baseGazeX = 0.5
+    let baseGazeY = 0.5
     let calibSamples = 0
     let calibBlinkSum = 0
-    let calibGazeSum = 0
+    let calibGazeXSum = 0
+    let calibGazeYSum = 0
     recalibrateEyeRef.current = true
 
     const init = async () => {
@@ -467,36 +438,50 @@ export function EyeBlinkController() {
               const bR = scoreOf(cats, 'eyeBlinkRight')
               const rawBlink = (bL + bR) / 2
 
-              // Compute true iris horizontal position inside eye sockets (0..1) when 478 iris landmarks are present
-              let rawGaze = 0.5
+              // Compute true 2D iris position inside eye sockets (0..1) when 478 iris landmarks are present
+              let rawGazeX = 0.5
+              let rawGazeY = 0.5
               if (face.length >= 474 && face[33] && face[133] && face[362] && face[263] && face[468] && face[473]) {
                 const spanL = Math.max(0.005, Math.abs(face[133].x - face[33].x))
                 const ratioL = (face[468].x - Math.min(face[33].x, face[133].x)) / spanL
                 const spanR = Math.max(0.005, Math.abs(face[263].x - face[362].x))
                 const ratioR = (face[473].x - Math.min(face[362].x, face[263].x)) / spanR
                 // Flip horizontally because webcam is mirrored to user's perspective
-                rawGaze = 1 - (ratioL + ratioR) / 2
+                rawGazeX = 1 - (ratioL + ratioR) / 2
+
+                if (face[159] && face[145] && face[386] && face[374]) {
+                  const vSpanL = Math.max(0.004, Math.abs(face[145].y - face[159].y))
+                  const vRatioL = (face[468].y - Math.min(face[159].y, face[145].y)) / vSpanL
+                  const vSpanR = Math.max(0.004, Math.abs(face[374].y - face[386].y))
+                  const vRatioR = (face[473].y - Math.min(face[386].y, face[374].y)) / vSpanR
+                  rawGazeY = (vRatioL + vRatioR) / 2
+                }
               } else {
                 const lookRight = (scoreOf(cats, 'eyeLookInLeft') + scoreOf(cats, 'eyeLookOutRight')) / 2
                 const lookLeft = (scoreOf(cats, 'eyeLookOutLeft') + scoreOf(cats, 'eyeLookInRight')) / 2
-                rawGaze = 0.5 + (lookRight - lookLeft) * 0.45
+                const lookDown = (scoreOf(cats, 'eyeLookDownLeft') + scoreOf(cats, 'eyeLookDownRight')) / 2
+                const lookUp = (scoreOf(cats, 'eyeLookUpLeft') + scoreOf(cats, 'eyeLookUpRight')) / 2
+                rawGazeX = 0.5 + (lookRight - lookLeft) * 0.45
+                rawGazeY = 0.5 + (lookDown - lookUp) * 0.45
               }
 
               // Fast 12-frame adaptive calibration on startup or when user clicks Calibrate
               if (recalibrateEyeRef.current) {
                 calibSamples++
                 calibBlinkSum += rawBlink
-                calibGazeSum += rawGaze
+                calibGazeXSum += rawGazeX
+                calibGazeYSum += rawGazeY
                 if (calibSamples >= 12) {
                   baseBlink = Math.min(0.68, calibBlinkSum / calibSamples)
-                  baseGaze = calibGazeSum / calibSamples
+                  baseGazeX = calibGazeXSum / calibSamples
+                  baseGazeY = calibGazeYSum / calibSamples
                   calibSamples = 0
                   calibBlinkSum = 0
-                  calibGazeSum = 0
+                  calibGazeXSum = 0
+                  calibGazeYSum = 0
                   recalibrateEyeRef.current = false
                 }
               } else {
-                // Slowly adapt open-eye baseline downward or gently track neutral posture when eyes are open
                 const deltaFromBase = rawBlink - baseBlink
                 if (deltaFromBase < 0.08) {
                   baseBlink = baseBlink * 0.96 + Math.min(0.68, rawBlink) * 0.04
@@ -504,8 +489,6 @@ export function EyeBlinkController() {
               }
 
               // Relative blink activation (0 = open eyes, 1 = fully closed)
-              // Note: looking down at the lower half of a laptop screen naturally raises rawBlink to ~0.45-0.55,
-              // so we only treat >= 0.72 as "eyes closed" and >= 0.60 as a deliberate blink!
               const blinkRise = Math.max(0, rawBlink - baseBlink)
               const blinkHeadroom = Math.max(0.16, 0.92 - baseBlink)
               const relBlink = Math.min(1, blinkRise / blinkHeadroom)
@@ -516,11 +499,13 @@ export function EyeBlinkController() {
               const lookLeftBlend = (scoreOf(cats, 'eyeLookOutLeft') + scoreOf(cats, 'eyeLookInRight')) / 2
               const lookUpBlend = (scoreOf(cats, 'eyeLookUpLeft') + scoreOf(cats, 'eyeLookUpRight')) / 2
               const lookDownBlend = (scoreOf(cats, 'eyeLookDownLeft') + scoreOf(cats, 'eyeLookDownRight')) / 2
-              const blendGaze = (lookRightBlend - lookLeftBlend) * 1.25
-              const gazeDelta = rawGaze - baseGaze
-              const irisNorm = Math.max(-1, Math.min(1, gazeDelta / 0.06))
-              const rawCombined = Math.max(-1, Math.min(1, irisNorm * 0.6 + blendGaze * 0.6))
-              smoothGaze = smoothGaze * 0.72 + rawCombined * 0.28
+              const blendGazeX = (lookRightBlend - lookLeftBlend) * 1.25
+              const blendGazeY = (lookDownBlend - lookUpBlend) * 1.25
+              const irisNormX = Math.max(-1, Math.min(1, (rawGazeX - baseGazeX) / 0.065))
+              const irisNormY = Math.max(-1, Math.min(1, (rawGazeY - baseGazeY) / 0.09))
+              const rawCombinedX = Math.max(-1, Math.min(1, irisNormX * 0.6 + blendGazeX * 0.6))
+              const rawCombinedY = Math.max(-1, Math.min(1, irisNormY * 0.55 + blendGazeY * 0.65))
+              smoothGaze = smoothGaze * 0.72 + rawCombinedX * 0.28
 
               if (now - lastUiUpdate > 60) {
                 lastUiUpdate = now
@@ -549,92 +534,73 @@ export function EyeBlinkController() {
                 }
               }
 
-              // 2. Edge-Triggered Eye-Glance Stepping (Left/Right = 1 step, Up = jump to TopBar, Down = jump to Bottom Dock!)
-              if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
-                if (lookUpBlend < 0.24 && lookDownBlend < 0.28) {
-                  vertLatched = false
-                } else if (!vertLatched && !kbOpenRef.current) {
-                  if (lookUpBlend >= 0.42) {
-                    vertLatched = true
-                    const list = getEyeScannableElements()
-                    const headerIdx = list.findIndex((el) => !!el.closest('header'))
-                    if (headerIdx >= 0) {
-                      updateScanHighlight(headerIdx)
-                      flashBadge(langRef.current === 'ar' ? '👀 نظرة للأعلى ↑ الشريط العلوي' : '👀 Look Up ↑ Top Bar')
-                    }
-                  } else if (lookDownBlend >= 0.5) {
-                    vertLatched = true
-                    const list = getEyeScannableElements()
-                    const dockIdx = list.findIndex((el) => !!el.closest('[role="toolbar"]'))
-                    if (dockIdx >= 0) {
-                      updateScanHighlight(dockIdx)
-                      flashBadge(langRef.current === 'ar' ? '👀 نظرة للأسفل ↓ شريط التنقّل' : '👀 Look Down ↓ Nav Dock')
-                    }
-                  }
-                }
-
-                const enterThresh = eyeSpeedRef.current === 'calm' ? 0.56 : 0.44
-                const holdMs = eyeSpeedRef.current === 'calm' ? 240 : 150
-                const releaseThresh = 0.26
-
-                if (Math.abs(smoothGaze) <= releaseThresh) {
-                  glanceLatched = false
-                  glanceDir = 0
-                } else if (!glanceLatched) {
-                  const curDir: 0 | 1 | -1 = smoothGaze >= enterThresh ? 1 : smoothGaze <= -enterThresh ? -1 : 0
-                  if (curDir !== 0) {
-                    if (curDir !== glanceDir) {
-                      glanceDir = curDir
-                      glanceStart = now
-                    } else if (now - glanceStart >= holdMs) {
-                      glanceLatched = true
-                      stepScanRef.current(curDir)
-                      flashBadge(
-                        curDir === 1
-                          ? langRef.current === 'ar'
-                            ? '👀 خطوة لليمين (أعد نظرك للمنتصف)'
-                            : '👀 1 Step Right (center eyes)'
-                          : langRef.current === 'ar'
-                            ? '👀 خطوة لليسار (أعد نظرك للمنتصف)'
-                            : '👀 1 Step Left (center eyes)',
-                      )
+              // 2. Smooth Floating Circle Cursor for BOTH Eyes-Only (2D Iris Gaze) & Head Pointer!
+              if (kbOpenRef.current) {
+                // Inside Blink Keyboard: keep edge-triggered left/right stepping for fast row/col picking
+                if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
+                  const enterThresh = eyeSpeedRef.current === 'calm' ? 0.56 : 0.44
+                  const holdMs = eyeSpeedRef.current === 'calm' ? 240 : 150
+                  if (Math.abs(smoothGaze) <= 0.26) {
+                    glanceLatched = false
+                    glanceDir = 0
+                  } else if (!glanceLatched) {
+                    const curDir: 0 | 1 | -1 = smoothGaze >= enterThresh ? 1 : smoothGaze <= -enterThresh ? -1 : 0
+                    if (curDir !== 0) {
+                      if (curDir !== glanceDir) {
+                        glanceDir = curDir
+                        glanceStart = now
+                      } else if (now - glanceStart >= holdMs) {
+                        glanceLatched = true
+                        stepScanRef.current(curDir)
+                      }
                     }
                   }
                 }
-              }
+              } else {
+                let targetX: number | null = null
+                let targetY: number | null = null
 
-              // 3. Head/Face Pointer mode (nose bridge landmark 168 or nose tip 1)
-              if (eyeModeRef.current === 'head-pointer' && face) {
-                const anchor = face[168] ?? face[1]
-                if (anchor) {
-                  if (!neutralRef.current) {
-                    neutralRef.current = { x: anchor.x, y: anchor.y }
+                if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
+                  const dead = 0.08
+                  const gx = Math.abs(rawCombinedX) < dead ? 0 : (rawCombinedX - Math.sign(rawCombinedX) * dead) / (1 - dead)
+                  const gy = Math.abs(rawCombinedY) < dead ? 0 : (rawCombinedY - Math.sign(rawCombinedY) * dead) / (1 - dead)
+                  const gain = eyeSpeedRef.current === 'calm' ? 0.55 : 0.72
+                  targetX = Math.max(12, Math.min(window.innerWidth - 12, (0.5 + gx * gain) * window.innerWidth))
+                  targetY = Math.max(12, Math.min(window.innerHeight - 12, (0.5 + gy * gain) * window.innerHeight))
+                } else if (eyeModeRef.current === 'head-pointer' && face) {
+                  const anchor = face[168] ?? face[1]
+                  if (anchor) {
+                    if (!neutralRef.current) {
+                      neutralRef.current = { x: anchor.x, y: anchor.y }
+                    }
+                    const rawDx = neutralRef.current.x - anchor.x
+                    const rawDy = anchor.y - neutralRef.current.y
+                    const dead = 0.008
+                    const adjDx = Math.abs(rawDx) < dead ? 0 : rawDx - Math.sign(rawDx) * dead
+                    const adjDy = Math.abs(rawDy) < dead ? 0 : rawDy - Math.sign(rawDy) * dead
+                    targetX = Math.max(10, Math.min(window.innerWidth - 10, (0.5 + adjDx * 2.8) * window.innerWidth))
+                    targetY = Math.max(10, Math.min(window.innerHeight - 10, (0.5 + adjDy * 3.2) * window.innerHeight))
                   }
-                  const rawDx = neutralRef.current.x - anchor.x
-                  const rawDy = anchor.y - neutralRef.current.y
-                  // Small deadzone keeps pointer rock-steady when user's head is still
-                  const dead = 0.008
-                  const adjDx = Math.abs(rawDx) < dead ? 0 : rawDx - Math.sign(rawDx) * dead
-                  const adjDy = Math.abs(rawDy) < dead ? 0 : rawDy - Math.sign(rawDy) * dead
-                  const dx = adjDx * 2.8
-                  const dy = adjDy * 3.2
-                  const targetX = Math.max(10, Math.min(window.innerWidth - 10, (0.5 + dx) * window.innerWidth))
-                  const targetY = Math.max(10, Math.min(window.innerHeight - 10, (0.5 + dy) * window.innerHeight))
+                }
 
+                if (targetX !== null && targetY !== null) {
                   const sm = smoothRef.current
-                  sm.x += (targetX - sm.x) * 0.16
-                  sm.y += (targetY - sm.y) * 0.16
+                  const alpha = eyeModeRef.current === 'eyes-only' ? (eyeSpeedRef.current === 'calm' ? 0.14 : 0.22) : 0.16
+                  sm.x += (targetX - sm.x) * alpha
+                  sm.y += (targetY - sm.y) * alpha
                   setCursor({ x: Math.round(sm.x), y: Math.round(sm.y) })
 
-                  // Edge auto-scroll
-                  if (sm.y < window.innerHeight * 0.08) window.scrollBy(0, -6)
-                  else if (sm.y > window.innerHeight * 0.92) window.scrollBy(0, 6)
+                  // Edge auto-scroll (or active modal scroll)
+                  const openDlg = document.querySelector<HTMLElement>('dialog[open]')
+                  const scrollTarget: { scrollBy: (x: number, y: number) => void } = openDlg ?? window
+                  if (sm.y < window.innerHeight * 0.08) scrollTarget.scrollBy(0, -6)
+                  else if (sm.y > window.innerHeight * 0.92) scrollTarget.scrollBy(0, 6)
 
-                  // Jaw-open toggle for hands-free drawing on Draw-to-Sound canvas
+                  // Jaw-open drawing in Head Pointer mode
                   const jaw = scoreOf(cats, 'jawOpen')
                   const underEl = document.elementFromPoint(sm.x, sm.y) as HTMLElement | null
                   const drawCanvas = underEl?.closest('svg[role="application"]') as SVGSVGElement | null
-                  if (drawCanvas) {
+                  if (eyeModeRef.current === 'head-pointer' && drawCanvas) {
                     if (jaw > 0.4 && !jawLatchRef.current) {
                       jawLatchRef.current = true
                       const nextPen = !penDownRef.current
@@ -666,15 +632,15 @@ export function EyeBlinkController() {
                     setPenDown(false)
                   }
 
-                  // Optional Dwell-to-Click (1.2s hover over button)
+                  // Dwell-to-Click (1.2s hover ring — works in BOTH Eyes-Only & Head Pointer!)
                   if (dwellEnabledRef.current && !penDownRef.current) {
-                    const btn = underEl?.closest('button:not(:disabled), a[href], [role="tab"]') as HTMLElement | null
+                    const btn = underEl?.closest('button:not(:disabled), a[href], [role="tab"], input[type="checkbox"]:not(:disabled)') as HTMLElement | null
                     if (btn && btn === dwellTargetRef.current) {
                       const elapsed = now - dwellStartRef.current
                       const pct = Math.min(100, Math.round((elapsed / 1200) * 100))
                       setDwellPct(pct)
                       if (elapsed >= 1200) {
-                        dwellStartRef.current = now + 900
+                        dwellStartRef.current = now + 950
                         setDwellPct(0)
                         triggerHeadClick(sm.x, sm.y)
                       }
@@ -754,8 +720,8 @@ export function EyeBlinkController() {
         />
       )}
 
-      {/* 2. Head/Face Pointer Floating Cursor + Dwell Progress Ring */}
-      {eyeMode === 'head-pointer' && (
+      {/* 2. Unified Floating Circle Cursor + Dwell Ring (for BOTH Eyes-Only & Head Pointer!) */}
+      {!blinkKeyboardOpen && (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed z-[75] -translate-x-1/2 -translate-y-1/2"
@@ -954,13 +920,13 @@ export function EyeBlinkController() {
                 <button
                   type="button"
                   data-eye-ignore="true"
-                  onClick={() => setAutoScan((v) => !v)}
+                  onClick={() => setDwellEnabled((v) => !v)}
                   className={cn(
-                    'rounded-lg border px-2 py-1 font-semibold',
-                    autoScan ? 'border-amber-400/60 bg-amber-500/15 text-amber-300' : 'border-border text-muted-foreground',
+                    'rounded-lg border px-2 py-1',
+                    dwellEnabled ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-300' : 'border-border text-muted-foreground',
                   )}
                 >
-                  {autoScan ? (lang === 'ar' ? 'تلقائي: نشط' : 'Auto: On') : lang === 'ar' ? 'تلقائي: متوقف' : 'Auto: Off'}
+                  {lang === 'ar' ? (dwellEnabled ? 'تثبيت: نشط' : 'تثبيت: مغلق') : dwellEnabled ? 'Dwell: On' : 'Dwell: Off'}
                 </button>
               </>
             ) : (
