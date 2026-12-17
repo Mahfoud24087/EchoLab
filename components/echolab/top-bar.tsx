@@ -29,6 +29,7 @@ export function TopBar({ onShowIntro }: { onShowIntro?: () => void }) {
     <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/95 px-3 py-2 backdrop-blur xl:flex-nowrap">
       <button
         type="button"
+        data-eye-ignore="true"
         onClick={() => {
           setMode('study')
           setLauncherOpen(true)

@@ -171,7 +171,7 @@ export function EyeBlinkController() {
   }, [])
 
   const updateScanHighlight = useCallback(
-    (targetIdx: number) => {
+    (targetIdx: number, opts?: { scroll?: boolean }) => {
       const list = getEyeScannableElements()
       if (!list.length) {
         setScanBox(null)
@@ -184,7 +184,9 @@ export function EyeBlinkController() {
       const el = list[safeIdx]
       activeElRef.current = el
       el.setAttribute('data-eye-active', 'true')
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      if (opts?.scroll !== false) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
       const r = el.getBoundingClientRect()
       setScanBox({ top: r.top - 4, left: r.left - 4, width: r.width + 8, height: r.height + 8 })
     },
@@ -272,7 +274,7 @@ export function EyeBlinkController() {
       setScanBox(null)
       return
     }
-    updateScanHighlight(scanIdxRef.current)
+    updateScanHighlight(scanIdxRef.current, { scroll: false })
     const onMove = () => syncActiveRect()
     window.addEventListener('scroll', onMove, { capture: true, passive: true })
     window.addEventListener('resize', onMove, { passive: true })
@@ -794,10 +796,10 @@ export function EyeBlinkController() {
         />
       )}
 
-      {/* 4. Zero-Overlap Inline Camera & Eye Calibration Strip (sits cleanly below TopBar!) */}
+      {/* 4. Zero-Overlap Sticky Inline Camera & Eye Calibration Strip (always visible at top!) */}
       <div
         data-eye-panel="true"
-        className="border-b border-primary/40 bg-card/95 px-3 py-2 shadow-sm backdrop-blur"
+        className="sticky top-0 z-[55] border-b border-primary/40 bg-card/95 px-3 py-2 shadow-sm backdrop-blur"
       >
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-2 text-xs">
           {/* Left cluster: Compact live video thumbnail + Privacy + Status */}
@@ -1098,7 +1100,6 @@ export function EyeBlinkController() {
 
         <button
           type="button"
-          data-eye-ignore="true"
           onClick={() => setEyeControl(false)}
           aria-label={lang === 'ar' ? 'إغلاق التحكم بالعينين' : 'Close Eye Control'}
           className="inline-flex items-center gap-1 rounded-xl border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20"

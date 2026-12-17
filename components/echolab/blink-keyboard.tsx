@@ -32,6 +32,15 @@ export function BlinkKeyboardOverlay() {
   const [colIdx, setColIdx] = useState(0)
   const [autoScan, setAutoScan] = useState(false)
 
+  // Always reset to 1/2 Pick Row on Row 0 whenever Blink Keyboard opens
+  useEffect(() => {
+    if (blinkKeyboardOpen) {
+      setPhase('row')
+      setRowIdx(0)
+      setColIdx(0)
+    }
+  }, [blinkKeyboardOpen])
+
   const rows = useMemo<KeyDef[][]>(() => {
     const isAr = lang === 'ar'
     const quickRow: KeyDef[] = isAr
@@ -41,6 +50,7 @@ export function BlinkKeyboardOverlay() {
           { id: 'q3', label: 'اشرح ببساطة', action: 'phrase', value: 'اشرح لي هذا الدرس بأبسط طريقة ممكنة' },
           { id: 'q4', label: 'أعطني مثالاً', action: 'phrase', value: 'أعطني مثالاً واقعياً لتثبيت الفهم' },
           { id: 'q5', label: 'لخّص في 3 نقاط', action: 'phrase', value: 'لخّص أهم الأفكار في 3 نقاط واضحة' },
+          { id: 'back-q', label: '↩ صف آخر', action: 'back-row' },
         ]
       : [
           { id: 'q1', label: 'Human Brain', action: 'phrase', value: 'Explain the human brain and its main lobes' },
@@ -48,6 +58,7 @@ export function BlinkKeyboardOverlay() {
           { id: 'q3', label: 'Explain Simply', action: 'phrase', value: 'Explain this lesson in the simplest terms' },
           { id: 'q4', label: 'Real Example', action: 'phrase', value: 'Give me a real-life example' },
           { id: 'q5', label: '3 Key Points', action: 'phrase', value: 'Summarize this lesson in 3 clear points' },
+          { id: 'back-q', label: '↩ Rows', action: 'back-row' },
         ]
 
     const actionRow: KeyDef[] = [
@@ -57,6 +68,7 @@ export function BlinkKeyboardOverlay() {
       { id: 'act-space', label: isAr ? 'مسافة' : 'Space', action: 'space' },
       { id: 'act-back', label: isAr ? '⌫ حذف' : '⌫ Delete', action: 'backspace' },
       { id: 'act-clear', label: isAr ? 'مسح الكل' : 'Clear', action: 'clear' },
+      { id: 'back-act', label: isAr ? '↩ صف آخر' : '↩ Rows', action: 'back-row' },
     ]
 
     const alphaRows: string[][] = isAr
