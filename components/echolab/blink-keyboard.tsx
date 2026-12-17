@@ -30,7 +30,7 @@ export function BlinkKeyboardOverlay() {
   const [phase, setPhase] = useState<'row' | 'col'>('row')
   const [rowIdx, setRowIdx] = useState(0)
   const [colIdx, setColIdx] = useState(0)
-  const [autoScan, setAutoScan] = useState(true)
+  const [autoScan, setAutoScan] = useState(false)
 
   const rows = useMemo<KeyDef[][]>(() => {
     const isAr = lang === 'ar'

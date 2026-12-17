@@ -12,6 +12,7 @@ import {
   Keyboard,
   Pause,
   Play,
+  RefreshCw,
   ShieldCheck,
   X,
 } from 'lucide-react'
@@ -39,6 +40,7 @@ function getEyeScannableElements(): HTMLElement[] {
   return nodes.filter((el) => {
     if (el.dataset.eyeIgnore === 'true') return false
     if (el.closest('[data-eye-keyboard="true"]')) return false
+    if (el.closest('[data-eye-panel="true"]')) return false
     const style = window.getComputedStyle(el)
     if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false
     const rect = el.getBoundingClientRect()
@@ -50,6 +52,8 @@ function scoreOf(cats: { categoryName: string; score: number }[] | undefined, na
   if (!cats) return 0
   return cats.find((c) => c.categoryName === name)?.score ?? 0
 }
+
+const VIRTUAL_CAM_RE = /phone|link|virtual|droid|iriun|obs|snap|manycam|epoc/i
 
 export function EyeBlinkController() {
   const {
@@ -73,6 +77,11 @@ export function EyeBlinkController() {
 
   const [camStatus, setCamStatus] = useState<'loading' | 'ready' | 'fallback'>('loading')
   const [camHint, setCamHint] = useState<string>('')
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
+  const [deviceIdx, setDeviceIdx] = useState(0)
+  const [faceDetected, setFaceDetected] = useState(false)
+  const [eyesClosed, setEyesClosed] = useState(false)
+  const [autoScan, setAutoScan] = useState(false) // OFF by default: never moves by itself!
   const [paused, setPaused] = useState(false)
   const [dwellEnabled, setDwellEnabled] = useState(true)
   const [showPreview, setShowPreview] = useState(true)
@@ -85,7 +94,9 @@ export function EyeBlinkController() {
   const activeElRef = useRef<HTMLElement | null>(null)
 
   // Head-pointer state
-  const [cursor, setCursor] = useState<{ x: number; y: number }>({ x: 640, y: 360 })
+  const [cursor, setCursor] = useState<{ x: number; y: number }>(() =>
+    typeof window !== 'undefined' ? { x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 2) } : { x: 640, y: 360 },
+  )
   const [dwellPct, setDwellPct] = useState(0)
   const [penDown, setPenDown] = useState(false)
   const [clickPulse, setClickPulse] = useState<{ x: number; y: number } | null>(null)
@@ -97,7 +108,7 @@ export function EyeBlinkController() {
   const penDownRef = useRef(false)
   const jawLatchRef = useRef(false)
 
-  // Refs for fresh state inside rAF loop
+  // Refs for fresh state inside rAF / timers
   const eyeModeRef = useRef(eyeMode)
   eyeModeRef.current = eyeMode
   const pausedRef = useRef(paused)
@@ -106,6 +117,10 @@ export function EyeBlinkController() {
   dwellEnabledRef.current = dwellEnabled
   const kbOpenRef = useRef(blinkKeyboardOpen)
   kbOpenRef.current = blinkKeyboardOpen
+  const faceDetectedRef = useRef(faceDetected)
+  faceDetectedRef.current = faceDetected
+  const eyesClosedRef = useRef(eyesClosed)
+  eyesClosedRef.current = eyesClosed
   const langRef = useRef(lang)
   langRef.current = lang
 
@@ -114,20 +129,37 @@ export function EyeBlinkController() {
     setTimeout(() => setEventBadge((cur) => (cur === msg ? null : cur)), 1300)
   }, [])
 
-  const updateScanHighlight = useCallback((targetIdx: number) => {
-    const list = getEyeScannableElements()
-    if (!list.length) {
+  const syncActiveRect = useCallback(() => {
+    const el = activeElRef.current
+    if (!el || !el.isConnected) {
       setScanBox(null)
-      activeElRef.current = null
       return
     }
-    const safeIdx = ((targetIdx % list.length) + list.length) % list.length
-    scanIdxRef.current = safeIdx
-    const el = list[safeIdx]
-    activeElRef.current = el
     const r = el.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0 || r.bottom < 0 || r.top > window.innerHeight) {
+      setScanBox(null)
+      return
+    }
     setScanBox({ top: r.top - 4, left: r.left - 4, width: r.width + 8, height: r.height + 8 })
   }, [])
+
+  const updateScanHighlight = useCallback(
+    (targetIdx: number) => {
+      const list = getEyeScannableElements()
+      if (!list.length) {
+        setScanBox(null)
+        activeElRef.current = null
+        return
+      }
+      const safeIdx = ((targetIdx % list.length) + list.length) % list.length
+      scanIdxRef.current = safeIdx
+      const el = list[safeIdx]
+      activeElRef.current = el
+      const r = el.getBoundingClientRect()
+      setScanBox({ top: r.top - 4, left: r.left - 4, width: r.width + 8, height: r.height + 8 })
+    },
+    [],
+  )
 
   const stepScan = useCallback(
     (dir: 1 | -1) => {
@@ -176,8 +208,9 @@ export function EyeBlinkController() {
       const lbl = el.getAttribute('aria-label') || el.innerText?.trim()?.slice(0, 34) || ''
       flashBadge(langRef.current === 'ar' ? `👁️ نقر: ${lbl}` : `👁️ Clicked: ${lbl}`)
       el.click()
+      requestAnimationFrame(() => syncActiveRect())
     }
-  }, [unlockAudio, flashBadge, triggerHeadClick])
+  }, [unlockAudio, flashBadge, triggerHeadClick, syncActiveRect])
 
   const triggerBlinkRef = useRef(triggerBlinkAction)
   triggerBlinkRef.current = triggerBlinkAction
@@ -195,7 +228,6 @@ export function EyeBlinkController() {
     const scale = Math.min(1, 1024 / Math.max(vid.videoWidth, vid.videoHeight))
     c.width = Math.round(vid.videoWidth * scale)
     c.height = Math.round(vid.videoHeight * scale)
-    // Draw un-mirrored so printed text & equations stay readable for OCR!
     c.getContext('2d')!.drawImage(vid, 0, 0, c.width, c.height)
     const dataUrl = c.toDataURL('image/jpeg', 0.9)
     void unlockAudio().then(() => getAudioEngine().chime(0, 'max'))
@@ -204,20 +236,33 @@ export function EyeBlinkController() {
     window.dispatchEvent(new CustomEvent('echolab:camera-snap', { detail: { dataUrl } }))
   }, [announce, lang, unlockAudio, flashBadge, setMode])
 
-  // Auto-scan interval in Eyes-Only mode
+  // Keep scanBox locked to the active element on scroll/resize (never floats in mid-air!)
   useEffect(() => {
-    if (!eyeControl || eyeMode !== 'eyes-only' || paused || blinkKeyboardOpen) {
+    if (!eyeControl || eyeMode !== 'eyes-only' || blinkKeyboardOpen) {
       setScanBox(null)
       return
     }
     updateScanHighlight(scanIdxRef.current)
+    const onMove = () => syncActiveRect()
+    window.addEventListener('scroll', onMove, { capture: true, passive: true })
+    window.addEventListener('resize', onMove, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onMove, true)
+      window.removeEventListener('resize', onMove)
+    }
+  }, [eyeControl, eyeMode, blinkKeyboardOpen, updateScanHighlight, syncActiveRect])
+
+  // Optional Auto-Scan ONLY when explicitly enabled AND face is open-eyed!
+  useEffect(() => {
+    if (!eyeControl || eyeMode !== 'eyes-only' || paused || blinkKeyboardOpen || !autoScan) return
     const id = setInterval(() => {
+      if (!faceDetectedRef.current || eyesClosedRef.current || pausedRef.current) return
       updateScanHighlight(scanIdxRef.current + 1)
     }, 1850)
     return () => clearInterval(id)
-  }, [eyeControl, eyeMode, paused, blinkKeyboardOpen, updateScanHighlight])
+  }, [eyeControl, eyeMode, paused, blinkKeyboardOpen, autoScan, updateScanHighlight])
 
-  // Keyboard fallback / judge test shortcut (Space = Blink, Arrows = Glance, R = Recenter, Esc = Close)
+  // Keyboard shortcuts (Space = Blink, Arrows = Glance, R = Recenter, Esc = Close)
   useEffect(() => {
     if (!eyeControl || blinkKeyboardOpen) return
     const onKey = (e: KeyboardEvent) => {
@@ -244,12 +289,19 @@ export function EyeBlinkController() {
     return () => window.removeEventListener('keydown', onKey)
   }, [eyeControl, blinkKeyboardOpen, setEyeControl, flashBadge])
 
-  // Main webcam + MediaPipe FaceLandmarker lifecycle
+  // Main webcam + local MediaPipe FaceLandmarker lifecycle
   useEffect(() => {
     if (!eyeControl) return
     let cancelled = false
     setCamStatus('loading')
-    setCamHint(lang === 'ar' ? 'جاري تشغيل الكاميرا ومحرّك تتبّع العين محلياً...' : 'Starting local on-device eye-tracking engine...')
+    setFaceDetected(false)
+    setEyesClosed(false)
+    setCamHint(lang === 'ar' ? 'جاري تشغيل الكاميرا ومحرّك تتبّع العين...' : 'Starting local on-device eye engine...')
+
+    if (typeof window !== 'undefined') {
+      smoothRef.current = { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+      setCursor({ x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 2) })
+    }
 
     let blinkClosed = false
     let blinkStart = 0
@@ -258,15 +310,33 @@ export function EyeBlinkController() {
     let glanceStart = 0
     let lastGlanceTrigger = 0
     let lastVideoTime = -1
-    let lastMeterUpdate = 0
+    let lastUiUpdate = 0
 
     const init = async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error('NO_CAMERA_API')
         }
+
+        // First acquire permission, then enumerate real cameras (skipping virtual phone-link cameras if real webcam exists)
+        let selectedDeviceId: string | undefined
+        const initialDevices = await navigator.mediaDevices.enumerateDevices().catch(() => [])
+        const cams = initialDevices.filter((d) => d.kind === 'videoinput')
+        if (cams.length > 0) {
+          const ordered = [...cams].sort((a, b) => {
+            const av = VIRTUAL_CAM_RE.test(a.label) ? 1 : 0
+            const bv = VIRTUAL_CAM_RE.test(b.label) ? 1 : 0
+            return av - bv
+          })
+          setDevices(ordered)
+          const chosen = ordered[deviceIdx % ordered.length]
+          if (chosen?.deviceId) selectedDeviceId = chosen.deviceId
+        }
+
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          video: selectedDeviceId
+            ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+            : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false,
         })
         if (cancelled) {
@@ -274,6 +344,20 @@ export function EyeBlinkController() {
           return
         }
         streamRef.current = stream
+
+        // Refresh device labels after permission granted
+        const refreshed = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(
+          (d) => d.kind === 'videoinput',
+        )
+        if (refreshed.length > 0 && !cancelled) {
+          const ordered = [...refreshed].sort((a, b) => {
+            const av = VIRTUAL_CAM_RE.test(a.label) ? 1 : 0
+            const bv = VIRTUAL_CAM_RE.test(b.label) ? 1 : 0
+            return av - bv
+          })
+          setDevices(ordered)
+        }
+
         const vid = videoRef.current
         if (vid) {
           vid.srcObject = stream
@@ -282,9 +366,8 @@ export function EyeBlinkController() {
 
         const { FilesetResolver, FaceLandmarker } = await import('@mediapipe/tasks-vision')
         if (cancelled) return
-        const fileset = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm',
-        )
+        // Self-hosted WASM in /mediapipe/wasm (zero CDN failure & works offline!)
+        const fileset = await FilesetResolver.forVisionTasks('/mediapipe/wasm')
         const modelAssetPath =
           'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
 
@@ -323,41 +406,51 @@ export function EyeBlinkController() {
             const res = lm.detectForVideo(v, now)
             const cats = res.faceBlendshapes?.[0]?.categories
             const face = res.faceLandmarks?.[0]
+            const hasFace = Boolean(face && face.length > 0 && cats && cats.length > 0)
 
-            if (cats && !pausedRef.current) {
-              // 1. Deliberate Blink detection (ignores fast natural <210ms blinks & >920ms eye rest!)
+            if (!hasFace) {
+              if (now - lastUiUpdate > 140) {
+                lastUiUpdate = now
+                setFaceDetected(false)
+                setEyesClosed(false)
+                setBlinkMeter(0)
+              }
+            } else if (cats && !pausedRef.current) {
               const bL = scoreOf(cats, 'eyeBlinkLeft')
               const bR = scoreOf(cats, 'eyeBlinkRight')
               const blinkAvg = (bL + bR) / 2
+              const isClosedNow = blinkAvg >= 0.45
 
-              if (now - lastMeterUpdate > 70) {
-                lastMeterUpdate = now
+              if (now - lastUiUpdate > 70) {
+                lastUiUpdate = now
+                setFaceDetected(true)
+                setEyesClosed(isClosedNow)
                 setBlinkMeter(Math.round(Math.min(1, blinkAvg) * 100))
               }
 
-              if (!blinkClosed && blinkAvg >= 0.5) {
+              // 1. Deliberate Blink detection (0.20s .. 0.90s)
+              if (!blinkClosed && blinkAvg >= 0.48) {
                 blinkClosed = true
                 blinkStart = now
-              } else if (blinkClosed && blinkAvg <= 0.34) {
+              } else if (blinkClosed && blinkAvg <= 0.32) {
                 blinkClosed = false
                 const dur = now - blinkStart
-                if (dur >= 210 && dur <= 920 && now - lastBlinkTrigger > 550) {
+                if (dur >= 200 && dur <= 900 && now - lastBlinkTrigger > 550) {
                   lastBlinkTrigger = now
                   triggerBlinkRef.current()
                 }
               }
 
-              // 2. Eye-Glance Left/Right stepping (works with ZERO head movement in Eyes-Only mode!)
-              if (eyeModeRef.current === 'eyes-only' && !blinkClosed) {
-                // Camera is front-facing mirrored: user looking to their screen-right raises eyeLookInLeft + eyeLookOutRight
+              // 2. Eye-Glance Left/Right stepping (ONLY when eyes are open!)
+              if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
                 const lookRight = (scoreOf(cats, 'eyeLookInLeft') + scoreOf(cats, 'eyeLookOutRight')) / 2
                 const lookLeft = (scoreOf(cats, 'eyeLookOutLeft') + scoreOf(cats, 'eyeLookInRight')) / 2
-                const curDir: 0 | 1 | -1 = lookRight > 0.5 ? 1 : lookLeft > 0.5 ? -1 : 0
+                const curDir: 0 | 1 | -1 = lookRight > 0.42 ? 1 : lookLeft > 0.42 ? -1 : 0
                 if (curDir !== 0) {
                   if (curDir !== glanceDir) {
                     glanceDir = curDir
                     glanceStart = now
-                  } else if (now - glanceStart >= 270 && now - lastGlanceTrigger > 680) {
+                  } else if (now - glanceStart >= 220 && now - lastGlanceTrigger > 620) {
                     lastGlanceTrigger = now
                     stepScanRef.current(curDir)
                     flashBadge(
@@ -375,81 +468,83 @@ export function EyeBlinkController() {
                 }
               }
 
-              // 3. Head/Face Pointer mode (smooth nose-tip cursor + edge auto-scroll + dwell click + jaw-open drawing)
-              if (eyeModeRef.current === 'head-pointer' && face && face[1]) {
-                const nose = face[1]
-                if (!neutralRef.current) {
-                  neutralRef.current = { x: nose.x, y: nose.y }
-                }
-                const dx = (neutralRef.current.x - nose.x) * 3.1 // mirrored natural direction
-                const dy = (nose.y - neutralRef.current.y) * 3.6
-                const targetX = Math.max(8, Math.min(window.innerWidth - 8, (0.5 + dx) * window.innerWidth))
-                const targetY = Math.max(8, Math.min(window.innerHeight - 8, (0.5 + dy) * window.innerHeight))
-
-                const sm = smoothRef.current
-                sm.x += (targetX - sm.x) * 0.22
-                sm.y += (targetY - sm.y) * 0.22
-                setCursor({ x: Math.round(sm.x), y: Math.round(sm.y) })
-
-                // Edge auto-scroll
-                if (sm.y < window.innerHeight * 0.08) window.scrollBy(0, -6)
-                else if (sm.y > window.innerHeight * 0.92) window.scrollBy(0, 6)
-
-                // Jaw-open toggle for hands-free drawing on Draw-to-Sound canvas
-                const jaw = scoreOf(cats, 'jawOpen')
-                const underEl = document.elementFromPoint(sm.x, sm.y) as HTMLElement | null
-                const drawCanvas = underEl?.closest('svg[role="application"]') as SVGSVGElement | null
-                if (drawCanvas) {
-                  if (jaw > 0.42 && !jawLatchRef.current) {
-                    jawLatchRef.current = true
-                    const nextPen = !penDownRef.current
-                    penDownRef.current = nextPen
-                    setPenDown(nextPen)
-                    drawCanvas.dispatchEvent(
-                      new PointerEvent(nextPen ? 'pointerdown' : 'pointerup', {
-                        bubbles: true,
-                        clientX: sm.x,
-                        clientY: sm.y,
-                        pointerId: 99,
-                      }),
-                    )
-                  } else if (jaw < 0.25) {
-                    jawLatchRef.current = false
+              // 3. Head/Face Pointer mode (nose bridge landmark 168 or nose tip 1)
+              if (eyeModeRef.current === 'head-pointer' && face) {
+                const anchor = face[168] ?? face[1]
+                if (anchor) {
+                  if (!neutralRef.current) {
+                    neutralRef.current = { x: anchor.x, y: anchor.y }
                   }
-                  if (penDownRef.current) {
-                    drawCanvas.dispatchEvent(
-                      new PointerEvent('pointermove', {
-                        bubbles: true,
-                        clientX: sm.x,
-                        clientY: sm.y,
-                        pointerId: 99,
-                      }),
-                    )
-                  }
-                } else if (penDownRef.current) {
-                  penDownRef.current = false
-                  setPenDown(false)
-                }
+                  const dx = (neutralRef.current.x - anchor.x) * 3.8
+                  const dy = (anchor.y - neutralRef.current.y) * 4.4
+                  const targetX = Math.max(10, Math.min(window.innerWidth - 10, (0.5 + dx) * window.innerWidth))
+                  const targetY = Math.max(10, Math.min(window.innerHeight - 10, (0.5 + dy) * window.innerHeight))
 
-                // Optional Dwell-to-Click (1.2s hover over a clickable button)
-                if (dwellEnabledRef.current && !penDownRef.current) {
-                  const btn = underEl?.closest('button:not(:disabled), a[href], [role="tab"]') as HTMLElement | null
-                  if (btn && btn === dwellTargetRef.current) {
-                    const elapsed = now - dwellStartRef.current
-                    const pct = Math.min(100, Math.round((elapsed / 1200) * 100))
-                    setDwellPct(pct)
-                    if (elapsed >= 1200) {
-                      dwellStartRef.current = now + 900 // cooldown
+                  const sm = smoothRef.current
+                  sm.x += (targetX - sm.x) * 0.28
+                  sm.y += (targetY - sm.y) * 0.28
+                  setCursor({ x: Math.round(sm.x), y: Math.round(sm.y) })
+
+                  // Edge auto-scroll
+                  if (sm.y < window.innerHeight * 0.08) window.scrollBy(0, -6)
+                  else if (sm.y > window.innerHeight * 0.92) window.scrollBy(0, 6)
+
+                  // Jaw-open toggle for hands-free drawing on Draw-to-Sound canvas
+                  const jaw = scoreOf(cats, 'jawOpen')
+                  const underEl = document.elementFromPoint(sm.x, sm.y) as HTMLElement | null
+                  const drawCanvas = underEl?.closest('svg[role="application"]') as SVGSVGElement | null
+                  if (drawCanvas) {
+                    if (jaw > 0.4 && !jawLatchRef.current) {
+                      jawLatchRef.current = true
+                      const nextPen = !penDownRef.current
+                      penDownRef.current = nextPen
+                      setPenDown(nextPen)
+                      drawCanvas.dispatchEvent(
+                        new PointerEvent(nextPen ? 'pointerdown' : 'pointerup', {
+                          bubbles: true,
+                          clientX: sm.x,
+                          clientY: sm.y,
+                          pointerId: 99,
+                        }),
+                      )
+                    } else if (jaw < 0.24) {
+                      jawLatchRef.current = false
+                    }
+                    if (penDownRef.current) {
+                      drawCanvas.dispatchEvent(
+                        new PointerEvent('pointermove', {
+                          bubbles: true,
+                          clientX: sm.x,
+                          clientY: sm.y,
+                          pointerId: 99,
+                        }),
+                      )
+                    }
+                  } else if (penDownRef.current) {
+                    penDownRef.current = false
+                    setPenDown(false)
+                  }
+
+                  // Optional Dwell-to-Click (1.2s hover over button)
+                  if (dwellEnabledRef.current && !penDownRef.current) {
+                    const btn = underEl?.closest('button:not(:disabled), a[href], [role="tab"]') as HTMLElement | null
+                    if (btn && btn === dwellTargetRef.current) {
+                      const elapsed = now - dwellStartRef.current
+                      const pct = Math.min(100, Math.round((elapsed / 1200) * 100))
+                      setDwellPct(pct)
+                      if (elapsed >= 1200) {
+                        dwellStartRef.current = now + 900
+                        setDwellPct(0)
+                        triggerHeadClick(sm.x, sm.y)
+                      }
+                    } else {
+                      dwellTargetRef.current = btn
+                      dwellStartRef.current = now
                       setDwellPct(0)
-                      triggerHeadClick(sm.x, sm.y)
                     }
                   } else {
-                    dwellTargetRef.current = btn
-                    dwellStartRef.current = now
                     setDwellPct(0)
                   }
-                } else {
-                  setDwellPct(0)
                 }
               }
             }
@@ -464,8 +559,8 @@ export function EyeBlinkController() {
         setCamStatus('fallback')
         setCamHint(
           lang === 'ar'
-            ? 'الكاميرا غير متصلة — وضع المحاكاة نشط: اضغط Space (رمشة) والأسهم ← → (نظرة).'
-            : 'Camera unavailable — Simulation active: press Space (blink) & ← → arrows (eye glance).',
+            ? 'تعذّر فتح الكاميرا — يمكنك استخدام الأسهم ← → وSpace للمحاكاة.'
+            : 'Camera unavailable — Use ← → arrows & Space to test navigation.',
         )
       }
     }
@@ -487,9 +582,11 @@ export function EyeBlinkController() {
       neutralRef.current = null
       penDownRef.current = false
       setPenDown(false)
+      setFaceDetected(false)
+      setEyesClosed(false)
       setScanBox(null)
     }
-  }, [eyeControl, lang, flashBadge, triggerHeadClick])
+  }, [eyeControl, deviceIdx, lang, flashBadge, triggerHeadClick])
 
   if (!eyeControl) return null
 
@@ -512,7 +609,14 @@ export function EyeBlinkController() {
           style={{ left: cursor.x, top: cursor.y }}
         >
           <svg width="44" height="44" viewBox="0 0 44 44">
-            <circle cx="22" cy="22" r="16" fill={penDown ? 'rgba(52,211,153,0.28)' : 'rgba(245,158,11,0.2)'} stroke={penDown ? '#34d399' : '#f59e0b'} strokeWidth="2.5" />
+            <circle
+              cx="22"
+              cy="22"
+              r="16"
+              fill={penDown ? 'rgba(52,211,153,0.28)' : 'rgba(245,158,11,0.22)'}
+              stroke={penDown ? '#34d399' : '#f59e0b'}
+              strokeWidth="2.5"
+            />
             {dwellPct > 0 && (
               <circle
                 cx="22"
@@ -525,7 +629,7 @@ export function EyeBlinkController() {
                 transform="rotate(-90 22 22)"
               />
             )}
-            <circle cx="22" cy="22" r="4" fill="#ffffff" />
+            <circle cx="22" cy="22" r="4.5" fill="#ffffff" />
           </svg>
         </div>
       )}
@@ -539,24 +643,38 @@ export function EyeBlinkController() {
         />
       )}
 
-      {/* 4. Local On-Device Camera Mini Preview (Privacy-First Corner Widget) */}
+      {/* 4. Compact On-Device Camera Mini Preview (Top-Right / Top-Left clear of buttons & bottom dock) */}
       <div
         data-eye-panel="true"
-        className="fixed bottom-20 end-3 z-[65] flex w-48 flex-col gap-1.5 rounded-2xl border border-primary/50 bg-card/95 p-2 shadow-2xl backdrop-blur"
+        className="fixed top-16 end-3 z-[65] flex w-44 max-w-[calc(100vw-1.5rem)] flex-col gap-1.5 rounded-2xl border border-primary/50 bg-card/95 p-2 shadow-2xl backdrop-blur"
       >
         <div className="flex items-center justify-between gap-1 text-[10px] font-semibold">
           <span className="inline-flex items-center gap-1 text-emerald-400">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
-            {lang === 'ar' ? '100% محلي على جهازك' : '100% On-Device'}
+            {lang === 'ar' ? '100% محلي' : 'On-Device'}
           </span>
-          <button
-            type="button"
-            data-eye-ignore="true"
-            onClick={() => setShowPreview((v) => !v)}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            {showPreview ? (lang === 'ar' ? 'إخفاء' : 'Hide') : lang === 'ar' ? 'إظهار' : 'Show'}
-          </button>
+          <div className="flex items-center gap-1.5">
+            {devices.length > 1 && (
+              <button
+                type="button"
+                data-eye-ignore="true"
+                onClick={() => setDeviceIdx((i) => i + 1)}
+                title={lang === 'ar' ? 'تبديل الكاميرا' : 'Switch camera'}
+                aria-label={lang === 'ar' ? 'تبديل الكاميرا' : 'Switch camera'}
+                className="rounded border border-border px-1 py-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <RefreshCw className="size-2.5" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              data-eye-ignore="true"
+              onClick={() => setShowPreview((v) => !v)}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              {showPreview ? (lang === 'ar' ? 'إخفاء' : 'Hide') : lang === 'ar' ? 'إظهار' : 'Show'}
+            </button>
+          </div>
         </div>
 
         <div className={cn('relative overflow-hidden rounded-xl bg-black', !showPreview && 'hidden')}>
@@ -571,6 +689,30 @@ export function EyeBlinkController() {
               {camHint}
             </div>
           )}
+          {camStatus === 'ready' && (
+            <div
+              className={cn(
+                'absolute inset-x-1 bottom-1 rounded-md px-1.5 py-0.5 text-center text-[9px] font-bold',
+                !faceDetected
+                  ? 'bg-destructive/85 text-white'
+                  : eyesClosed
+                    ? 'bg-amber-500/90 text-slate-950'
+                    : 'bg-emerald-500/85 text-slate-950',
+              )}
+            >
+              {!faceDetected
+                ? lang === 'ar'
+                  ? '👤 لا يوجد وجه بالكاميرا'
+                  : '👤 No face in frame'
+                : eyesClosed
+                  ? lang === 'ar'
+                    ? '😑 عين مغلقة — متوقف'
+                    : '😑 Eyes closed — paused'
+                  : lang === 'ar'
+                    ? '✅ تم رصد العينين'
+                    : '✅ Eyes locked'}
+            </div>
+          )}
         </div>
 
         {/* Live Blink Strength Bar */}
@@ -578,7 +720,7 @@ export function EyeBlinkController() {
           <Eye className="size-3 shrink-0 text-primary" aria-hidden="true" />
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
             <div
-              className={cn('h-full transition-all duration-75', blinkMeter >= 50 ? 'bg-amber-400' : 'bg-cyan-400')}
+              className={cn('h-full transition-all duration-75', blinkMeter >= 48 ? 'bg-amber-400' : 'bg-cyan-400')}
               style={{ width: `${blinkMeter}%` }}
             />
           </div>
@@ -616,7 +758,24 @@ export function EyeBlinkController() {
           </button>
         </div>
 
-        {eyeMode === 'head-pointer' && (
+        {eyeMode === 'eyes-only' ? (
+          <div className="flex items-center justify-between gap-1 text-[10px]">
+            <span className="text-muted-foreground">
+              {autoScan ? (lang === 'ar' ? 'مسح تلقائي' : 'Auto-Scan') : lang === 'ar' ? 'تحكم بنظرة العين' : 'Eye Glance'}
+            </span>
+            <button
+              type="button"
+              data-eye-ignore="true"
+              onClick={() => setAutoScan((v) => !v)}
+              className={cn(
+                'rounded-md border px-1.5 py-0.5 font-semibold',
+                autoScan ? 'border-amber-400/60 bg-amber-500/15 text-amber-300' : 'border-border text-muted-foreground',
+              )}
+            >
+              {autoScan ? (lang === 'ar' ? 'تلقائي: نشط' : 'Auto: On') : lang === 'ar' ? 'تلقائي: متوقف' : 'Auto: Off'}
+            </button>
+          </div>
+        ) : (
           <div className="flex items-center justify-between gap-1 text-[10px]">
             <button
               type="button"
@@ -651,7 +810,7 @@ export function EyeBlinkController() {
         )}
       </div>
 
-      {/* 5. Floating Eyes-Only Navigation Dock (Zero-Trap Exploration & Revision!) */}
+      {/* 5. Floating Eyes-Only Navigation Dock */}
       <div
         role="toolbar"
         aria-label={lang === 'ar' ? 'شريط التنقّل بالعينين فقط' : 'Eyes-Only Navigation Dock'}
@@ -674,7 +833,10 @@ export function EyeBlinkController() {
           onClick={() => {
             setMode('study')
             setLauncherOpen(true)
-            setTimeout(() => document.getElementById('saved-lessons-locker')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120)
+            setTimeout(
+              () => document.getElementById('saved-lessons-locker')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+              120,
+            )
           }}
           className="inline-flex items-center gap-1 rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs font-semibold hover:border-primary"
         >
