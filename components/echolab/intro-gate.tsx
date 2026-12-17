@@ -124,6 +124,8 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
 
   const focusRef = useRef<AssistiveFocus>(0)
   focusRef.current = focus
+  const isLightRef = useRef(isLight)
+  isLightRef.current = isLight
   const pulseRef = useRef(0)
   const pointerRef = useRef<{ x: number; y: number; active: boolean }>({ x: 0.5, y: 0.5, active: false })
   const ripplesRef = useRef<Ripple[]>([])
@@ -220,6 +222,10 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         if (ripplesRef.current.length > 10) ripplesRef.current.shift()
       }
 
+      const light = isLightRef.current
+      const amberRgb = light ? '217, 119, 6' : '245, 158, 11'
+      const cyanRgb = light ? '13, 148, 136' : '34, 211, 238'
+
       // 1. Expanding Sonar Rings
       for (let i = ripplesRef.current.length - 1; i >= 0; i--) {
         const rp = ripplesRef.current[i]
@@ -235,9 +241,9 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2)
         ctx.strokeStyle =
           rp.color === 'amber'
-            ? `rgba(245, 158, 11, ${rp.alpha * 0.42})`
-            : `rgba(20, 184, 166, ${rp.alpha * 0.42})`
-        ctx.lineWidth = 1.8
+            ? `rgba(${amberRgb}, ${rp.alpha * (light ? 0.55 : 0.45)})`
+            : `rgba(${cyanRgb}, ${rp.alpha * (light ? 0.55 : 0.45)})`
+        ctx.lineWidth = 2
         ctx.stroke()
       }
 
@@ -257,13 +263,13 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
           const dx = p.x - q.x
           const dy = p.y - q.y
           const dist = Math.hypot(dx, dy)
-          if (dist < 145) {
-            const alpha = (1 - dist / 145) * 0.22
+          if (dist < 155) {
+            const alpha = (1 - dist / 155) * (light ? 0.34 : 0.26)
             ctx.beginPath()
             ctx.moveTo(p.x, p.y)
             ctx.lineTo(q.x, q.y)
-            ctx.strokeStyle = p.color === 'amber' ? `rgba(245, 158, 11, ${alpha})` : `rgba(34, 211, 238, ${alpha})`
-            ctx.lineWidth = 1
+            ctx.strokeStyle = p.color === 'amber' ? `rgba(${amberRgb}, ${alpha})` : `rgba(${cyanRgb}, ${alpha})`
+            ctx.lineWidth = 1.15
             ctx.stroke()
           }
         }
@@ -271,24 +277,28 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
           const mx = pointerRef.current.x * w
           const my = pointerRef.current.y * h
           const mdist = Math.hypot(p.x - mx, p.y - my)
-          if (mdist < 180) {
+          if (mdist < 190) {
             ctx.beginPath()
             ctx.moveTo(p.x, p.y)
             ctx.lineTo(mx, my)
-            ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - mdist / 180) * 0.38})`
-            ctx.lineWidth = 1.2
+            ctx.strokeStyle = `rgba(${amberRgb}, ${(1 - mdist / 190) * (light ? 0.52 : 0.42)})`
+            ctx.lineWidth = 1.4
             ctx.stroke()
           }
         }
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.r * (1 + pulseRef.current * 0.35), 0, Math.PI * 2)
-        ctx.fillStyle = p.color === 'amber' ? 'rgba(245, 158, 11, 0.55)' : 'rgba(34, 211, 238, 0.55)'
+        ctx.fillStyle = p.color === 'amber' ? `rgba(${amberRgb}, ${light ? 0.72 : 0.6})` : `rgba(${cyanRgb}, ${light ? 0.72 : 0.6})`
         ctx.fill()
       }
 
       // 3. Three Bold Flowing Stereo Acoustic Ribbons across the lower third
       const waveY = h - 78
-      const ribbonColors = ['rgba(34, 211, 238, 0.58)', 'rgba(245, 158, 11, 0.52)', 'rgba(251, 146, 60, 0.35)']
+      const ribbonColors = [
+        `rgba(${cyanRgb}, ${light ? 0.75 : 0.62})`,
+        `rgba(${amberRgb}, ${light ? 0.7 : 0.56})`,
+        `rgba(234, 88, 12, ${light ? 0.42 : 0.36})`,
+      ]
       for (let layer = 0; layer < 3; layer++) {
         ctx.beginPath()
         ctx.strokeStyle = ribbonColors[layer]

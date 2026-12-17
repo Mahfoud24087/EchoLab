@@ -208,10 +208,10 @@ html[data-text-scale='130'] {
 
 @keyframes introFloat {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translateY(3px);
   }
   50% {
-    transform: translateY(-7px);
+    transform: translateY(-10px);
   }
 }
 
@@ -280,7 +280,7 @@ html[data-text-scale='130'] {
 }
 
 .intro-float {
-  animation: introFloat 6s ease-in-out infinite;
+  animation: introFloat 4.4s ease-in-out infinite;
 }
 
 .intro-ken-burns {
@@ -318,7 +318,7 @@ html[data-text-scale='130'] {
 
 @keyframes introBarDance {
   0%, 100% {
-    transform: scaleY(0.28);
+    transform: scaleY(0.35);
   }
   50% {
     transform: scaleY(1);
