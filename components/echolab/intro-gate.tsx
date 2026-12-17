@@ -111,8 +111,25 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
   const [playingSound, setPlayingSound] = useState(false)
   const [reticle, setReticle] = useState({ x: 52, y: 44 })
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
+  const [demoPhase, setDemoPhase] = useState(0)
 
   const isLight = theme === 'light'
+
+  // Smooth JS-driven 20fps animation clock for the Showcase live demo (works even if OS reduced-motion is on)
+  useEffect(() => {
+    if (motion === 'reduce') return
+    let raf = 0
+    let last = 0
+    const tick = (now: number) => {
+      if (now - last >= 50) {
+        last = now
+        setDemoPhase((now / 1000) % 60)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [motion])
 
   useEffect(() => {
     skipBtnRef.current?.focus()
@@ -713,36 +730,99 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                 <span>{lang === 'ar' ? activeStory.arBadge : activeStory.enBadge}</span>
               </div>
 
-              {/* Interactive Live Head-Pointer Reticle preview on Story 01 */}
-              {focus === 0 && (
-                <div
-                  className="intro-reticle-orbit pointer-events-none absolute transition-all duration-200"
-                  style={{ left: `${reticle.x}%`, top: `${reticle.y}%` }}
-                  aria-hidden="true"
-                >
-                  <div className="relative flex h-10 w-10 items-center justify-center rounded-full border-2 border-amber-400 bg-amber-400/15 shadow-[0_0_22px_rgba(245,158,11,0.75)]">
-                    <span className="absolute inset-0 animate-ping rounded-full border border-amber-300/60" />
-                    <div className="h-2.5 w-2.5 rounded-full bg-amber-300" />
+              {/* Interactive Live Head-Pointer Reticle gliding across 3 mini UI pills on Story 01 */}
+              {focus === 0 && (() => {
+                const activePill = Math.floor(demoPhase / 1.3) % 3
+                const pillPositions = [22, 50, 78]
+                const px = pointerRef.current.active ? reticle.x : pillPositions[activePill]
+                const py = pointerRef.current.active ? reticle.y : 64 + Math.sin(demoPhase * 2.5) * 3
+                const labels = lang === 'ar' ? ['🎙️ صوت', '📝 اختبار', '✋ برايل'] : ['🎙️ Voice', '📝 Quiz', '✋ Braille']
+                return (
+                  <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                    <div className="absolute inset-x-4 top-[58%] flex items-center justify-around gap-2">
+                      {labels.map((lbl, idx) => (
+                        <div
+                          key={lbl}
+                          className={cn(
+                            'rounded-full border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md transition-all duration-300',
+                            activePill === idx && !pointerRef.current.active
+                              ? 'scale-110 border-amber-400 bg-amber-500/35 text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.75)]'
+                              : 'border-white/20 bg-slate-950/65 text-slate-200',
+                          )}
+                        >
+                          {lbl}
+                        </div>
+                      ))}
+                    </div>
+                    <div
+                      className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ease-out"
+                      style={{ left: `${px}%`, top: `${py}%` }}
+                    >
+                      <div className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 border-amber-400 bg-amber-400/20 shadow-[0_0_24px_rgba(245,158,11,0.85)]">
+                        <div className="h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_8px_#fff]" />
+                      </div>
+                    </div>
                   </div>
-                </div>
-              )}
+                )
+              })()}
 
-              {/* Animated Reading Ruler scanning band preview on Story 02 */}
-              {focus === 1 && (
-                <div
-                  className="intro-ruler-scan pointer-events-none absolute inset-x-4 h-8 -translate-y-1/2 rounded-lg border border-cyan-300/70 bg-cyan-400/15 shadow-[0_0_20px_rgba(34,211,238,0.3)] backdrop-blur-[1px]"
-                  aria-hidden="true"
-                />
-              )}
+              {/* Live Animated Reading Ruler scanning over text bars on Story 02 */}
+              {focus === 1 && (() => {
+                const scanY = 44 + Math.sin(demoPhase * 1.6) * 16
+                return (
+                  <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                    <div className="absolute inset-x-6 top-[32%] space-y-2 opacity-65">
+                      <div className="h-2 w-4/5 rounded-full bg-white/30" />
+                      <div className="h-2 w-full rounded-full bg-white/30" />
+                      <div className="h-2 w-3/4 rounded-full bg-white/30" />
+                    </div>
+                    <div
+                      className="absolute inset-x-4 h-8 -translate-y-1/2 rounded-lg border-2 border-cyan-300/80 bg-cyan-400/20 shadow-[0_0_24px_rgba(34,211,238,0.45)] backdrop-blur-[1px]"
+                      style={{ top: `${scanY}%` }}
+                    />
+                  </div>
+                )
+              })()}
 
-              {/* Animated Stereo L <-> R Spatial Pan Sweep on Story 03 */}
-              {focus === 2 && (
-                <div
-                  className="pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2"
-                  aria-hidden="true"
-                >
-                  <div className="relative h-1.5 rounded-full bg-white/20 backdrop-blur-sm">
-                    <div className="intro-pan-sweep absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.95)]" />
+              {/* Live Animated Sine-Curve Spatial Audio Sweep on Story 03 */}
+              {focus === 2 && (() => {
+                const sweepT = (Math.sin(demoPhase * 1.8) + 1) / 2
+                const dotX = 12 + sweepT * 76
+                const dotY = 50 - Math.sin(sweepT * Math.PI * 2) * 18
+                return (
+                  <div className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2" aria-hidden="true">
+                    <svg viewBox="0 0 200 60" className="h-16 w-full overflow-visible">
+                      <path
+                        d="M 10 30 Q 55 2, 100 30 T 190 30"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.35)"
+                        strokeWidth="2.5"
+                      />
+                      <circle
+                        cx={10 + sweepT * 180}
+                        cy={30 - Math.sin(sweepT * Math.PI * 2) * 15}
+                        r="6.5"
+                        fill="#fbbf24"
+                        stroke="#ffffff"
+                        strokeWidth="2"
+                      />
+                    </svg>
+                    <div
+                      className="sr-only"
+                      style={{ left: `${dotX}%`, top: `${dotY}%` }}
+                    />
+                  </div>
+                )
+              })()}
+
+              {/* Live Bilingual AR <-> EN Pulse on Story 04 */}
+              {focus === 3 && (
+                <div className="pointer-events-none absolute inset-x-4 top-1/2 flex -translate-y-1/2 justify-center" aria-hidden="true">
+                  <div
+                    className="rounded-full border border-cyan-300/60 bg-slate-950/75 px-4 py-1.5 text-xs font-bold text-cyan-200 shadow-[0_0_24px_rgba(34,211,238,0.45)] backdrop-blur-md"
+                    style={{ transform: `scale(${1 + Math.sin(demoPhase * 3) * 0.06})` }}
+                  >
+                    {Math.floor(demoPhase / 1.5) % 2 === 0 ? '🇸🇦 العربية ↔ 🇬🇧 English' : '✨ SDG 4 & 10 · Offline Ready'}
                   </div>
                 </div>
               )}

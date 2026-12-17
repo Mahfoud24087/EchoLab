@@ -148,9 +148,6 @@
   .echo-ring {
     animation: none;
   }
-  * {
-    transition-duration: 0ms !important;
-  }
 }
 
 html[data-motion='reduce'] .echo-ring {
