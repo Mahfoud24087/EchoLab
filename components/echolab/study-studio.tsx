@@ -601,17 +601,17 @@ export function StudyStudio() {
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 py-4 md:py-8">
         <div className="flex flex-col gap-2 text-center">
           <h2 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-            {lang === 'ar' ? 'تعلّم بلا حواجز — بالعينين والصوت والتركيز' : 'Learn Without Barriers — By Eyes, Sound & Focus'}
+            {lang === 'ar' ? 'تعلّم بلا حواجز — بمؤشر الرأس والصوت والتركيز' : 'Learn Without Barriers — By Head Pointer, Sound & Focus'}
           </h2>
           <p className="text-pretty text-sm text-muted-foreground md:text-base">
             {lang === 'ar'
-              ? 'تحكّم بالتطبيق بالعينين والرمش دون حركة ودون كلام، أو اقرأ بأريحية لعُسر القراءة، أو ارفع أي درس لتتكيّف المنصة معه.'
-              : 'Navigate & revise with Eyes-Only Blink Control (no hands, no speech), read calmly with Dyslexia focus tools, or upload any lesson below.'}
+              ? 'تحكّم بالتطبيق بدون يدين عبر مؤشر الرأس والرمش، أو اقرأ بأريحية لعُسر القراءة، أو ارفع أي درس لتتكيّف المنصة معه.'
+              : 'Navigate hands-free with Head Pointer & Blink, read calmly with Dyslexia focus tools, or upload any lesson below.'}
           </p>
         </div>
 
-        {/* 3-Card Signature Hero Strip: Eyes-Only Control + Draw-to-Sound Pad + Blindfold Challenge (Beta) */}
-        <div className="grid gap-3 sm:grid-cols-3">
+        {/* Focused 2-Card Hero Strip */}
+        <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => setEyeControl(!eyeControl)}
@@ -625,17 +625,17 @@ export function StudyStudio() {
             <div className="flex w-full items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
                 <Eye className="size-3.5" aria-hidden="true" />
-                {lang === 'ar' ? 'بلا حركة وبلا كلام' : 'NO HANDS · NO SPEECH'}
+                {lang === 'ar' ? 'بلا يدين · 100% محلي' : 'HANDS-FREE · ON-DEVICE'}
               </span>
               <Camera className="size-4 text-primary transition-transform group-hover:scale-110" aria-hidden="true" />
             </div>
             <span className="text-sm font-bold text-foreground sm:text-base">
-              {lang === 'ar' ? 'التحكم بالعينين والرمش بالكاميرا' : 'Eyes-Only & Blink Camera Control'}
+              {lang === 'ar' ? 'مؤشر الرأس والرمش بالكاميرا' : 'Head Pointer & Blink Camera Control'}
             </span>
             <span className="text-xs leading-relaxed text-muted-foreground">
               {lang === 'ar'
-                ? 'محلي 100%: تنقّل بنظرة العين، انقر بالرمش، اكتب بكيبورد الرمش، والتقط صفحة كتابك برمشة!'
-                : '100% on-device: eye-glance & blink navigation, Row-Column Blink Keyboard, and 1-blink camera page snap.'}
+                ? 'حرّك المؤشر بسلاسة برأسك، انقر بالرمش أو التثبيت (1.2ث)، واكتب بكيبورد الرمش.'
+                : 'Steer smoothly with your head, click by blink or 1.2s dwell, and type with Blink Keyboard.'}
             </span>
           </button>
 
@@ -650,7 +650,7 @@ export function StudyStudio() {
             <div className="flex w-full items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-400">
                 <Pencil className="size-3.5" aria-hidden="true" />
-                {lang === 'ar' ? 'ارسم · المس · اطبع' : 'DRAW · TOUCH · PRINT'}
+                {lang === 'ar' ? 'مختبر الصوت وبرايل · Beta' : 'SPATIAL AUDIO & BRAILLE · BETA'}
               </span>
               <Sparkles className="size-4 text-emerald-400 transition-transform group-hover:scale-110" aria-hidden="true" />
             </div>
@@ -659,29 +659,8 @@ export function StudyStudio() {
             </span>
             <span className="text-xs leading-relaxed text-muted-foreground">
               {lang === 'ar'
-                ? 'ارسم أي منحنى أو شكل أو حرف (بيدك أو بحركة رأسك)، اسمعه فوراً، واطبعه لمسياً.'
-                : 'Sketch curves, shapes, or letters (by hand or head pointer) — hear live stereo & print for Braille.'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setChallengeOpen(true)}
-            className="group flex flex-col items-start gap-2 rounded-2xl border border-accent/45 bg-gradient-to-br from-accent/15 via-card to-card p-4 text-start shadow-md transition hover:border-accent hover:bg-accent/10"
-          >
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
-                {lang === 'ar' ? 'مسار المكفوفين · تجريبي Beta' : 'BLIND TRACK · BETA'}
-              </span>
-              <Headphones className="size-4 text-accent transition-transform group-hover:scale-110" aria-hidden="true" />
-            </div>
-            <span className="text-sm font-bold text-foreground sm:text-base">
-              {lang === 'ar' ? 'تحدّي الـ 15 ثانية بالصوت المكاني' : '15-Second Blindfold Challenge'}
-            </span>
-            <span className="text-xs leading-relaxed text-muted-foreground">
-              {lang === 'ar'
-                ? 'تجربة صوتية مبكرة (قيد التطوير المستمر): اكتشف شكل المنحنى بالأذن فقط دون رؤية.'
-                : 'Active beta prototype: hear & identify hidden STEM curves by stereo sound alone.'}
+                ? 'ارسم أي منحنى أو شكل (بيدك أو برأسك)، اسمعه بالصوت المكاني واطبعه لمسياً.'
+                : 'Sketch curves or shapes (by hand or head pointer) — hear live stereo & print Braille SVG.'}
             </span>
           </button>
         </div>
