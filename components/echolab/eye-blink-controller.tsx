@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowDown,
   ArrowUp,
@@ -127,6 +128,23 @@ export function EyeBlinkController() {
   const [dwellPct, setDwellPct] = useState(0)
   const [penDown, setPenDown] = useState(false)
   const [clickPulse, setClickPulse] = useState<{ x: number; y: number } | null>(null)
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+
+  // Track open <dialog> so the floating circle portals into the browser's Top Layer above any modal!
+  useEffect(() => {
+    if (!eyeControl) {
+      setPortalTarget(null)
+      return
+    }
+    const syncPortal = () => {
+      const openDlg = document.querySelector<HTMLElement>('dialog[open]')
+      setPortalTarget(openDlg ?? document.body)
+    }
+    syncPortal()
+    const obs = new MutationObserver(syncPortal)
+    obs.observe(document.body, { attributes: true, attributeFilter: ['open'], subtree: true, childList: true })
+    return () => obs.disconnect()
+  }, [eyeControl])
 
   const neutralRef = useRef<{ x: number; y: number } | null>(null)
   const smoothRef = useRef<{ x: number; y: number }>({ x: 640, y: 360 })
@@ -734,47 +752,52 @@ export function EyeBlinkController() {
         />
       )}
 
-      {/* 2. Unified Floating Circle Cursor + Dwell Ring (for BOTH Eyes-Only & Head Pointer!) */}
-      {!blinkKeyboardOpen && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed z-[75] -translate-x-1/2 -translate-y-1/2"
-          style={{ left: cursor.x, top: cursor.y }}
-        >
-          <svg width="44" height="44" viewBox="0 0 44 44">
-            <circle
-              cx="22"
-              cy="22"
-              r="16"
-              fill={penDown ? 'rgba(52,211,153,0.28)' : 'rgba(245,158,11,0.22)'}
-              stroke={penDown ? '#34d399' : '#f59e0b'}
-              strokeWidth="2.5"
-            />
-            {dwellPct > 0 && (
-              <circle
-                cx="22"
-                cy="22"
-                r="19"
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="3.5"
-                strokeDasharray={`${(dwellPct / 100) * 119.4} 119.4`}
-                transform="rotate(-90 22 22)"
+      {/* 2 & 3. Unified Floating Circle Cursor + Dwell Ring + Click Pulse (portaled into open <dialog> Top Layer when a modal is open!) */}
+      {portalTarget &&
+        createPortal(
+          <>
+            {!blinkKeyboardOpen && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-1/2"
+                style={{ left: cursor.x, top: cursor.y }}
+              >
+                <svg width="44" height="44" viewBox="0 0 44 44">
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r="16"
+                    fill={penDown ? 'rgba(52,211,153,0.28)' : 'rgba(245,158,11,0.22)'}
+                    stroke={penDown ? '#34d399' : '#f59e0b'}
+                    strokeWidth="2.5"
+                  />
+                  {dwellPct > 0 && (
+                    <circle
+                      cx="22"
+                      cy="22"
+                      r="19"
+                      fill="none"
+                      stroke="#38bdf8"
+                      strokeWidth="3.5"
+                      strokeDasharray={`${(dwellPct / 100) * 119.4} 119.4`}
+                      transform="rotate(-90 22 22)"
+                    />
+                  )}
+                  <circle cx="22" cy="22" r="4.5" fill="#ffffff" />
+                </svg>
+              </div>
+            )}
+
+            {clickPulse && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none fixed z-[9999] size-12 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-amber-400 bg-amber-400/30"
+                style={{ left: clickPulse.x, top: clickPulse.y }}
               />
             )}
-            <circle cx="22" cy="22" r="4.5" fill="#ffffff" />
-          </svg>
-        </div>
-      )}
-
-      {/* 3. Click Pulse Feedback */}
-      {clickPulse && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none fixed z-[80] size-12 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-amber-400 bg-amber-400/30"
-          style={{ left: clickPulse.x, top: clickPulse.y }}
-        />
-      )}
+          </>,
+          portalTarget,
+        )}
 
       {/* 4. Zero-Overlap Sticky Inline Camera & Eye Calibration Strip (always visible at top!) */}
       <div
