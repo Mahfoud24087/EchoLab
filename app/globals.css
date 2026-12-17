@@ -194,3 +194,115 @@ html[data-text-scale='130'] {
     cursor: not-allowed;
   }
 }
+
+@keyframes introFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes introFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes introKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1%, -1%, 0);
+  }
+}
+
+@keyframes introRulerScan {
+  0%, 100% {
+    top: 28%;
+  }
+  50% {
+    top: 66%;
+  }
+}
+
+@keyframes introPanSweep {
+  0%, 100% {
+    left: 14%;
+  }
+  50% {
+    left: 86%;
+  }
+}
+
+@keyframes introReticleOrbit {
+  0%, 100% {
+    transform: translate(-50%, -50%) translate(0px, 0px) scale(1);
+  }
+  25% {
+    transform: translate(-50%, -50%) translate(26px, -14px) scale(1.04);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(0px, -22px) scale(0.92);
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(-26px, -10px) scale(1.04);
+  }
+}
+
+@keyframes introSheen {
+  0%, 72% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+@keyframes introProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.intro-fade-up {
+  animation: introFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-float {
+  animation: introFloat 6s ease-in-out infinite;
+}
+
+.intro-ken-burns {
+  animation: introKenBurns 6.5s ease-out forwards;
+}
+
+.intro-ruler-scan {
+  animation: introRulerScan 4.2s ease-in-out infinite;
+}
+
+.intro-pan-sweep {
+  animation: introPanSweep 2.8s ease-in-out infinite;
+}
+
+.intro-reticle-orbit {
+  animation: introReticleOrbit 5.5s ease-in-out infinite;
+}
+
+.intro-sheen {
+  animation: introSheen 4.2s ease-in-out infinite;
+}
+
+.intro-progress {
+  animation: introProgress 5.5s linear forwards;
+}

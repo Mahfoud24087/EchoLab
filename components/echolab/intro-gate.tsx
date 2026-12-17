@@ -110,6 +110,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
   const [lowBandwidth, setLowBandwidth] = useState(false)
   const [playingSound, setPlayingSound] = useState(false)
   const [reticle, setReticle] = useState({ x: 52, y: 44 })
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 })
 
   const isLight = theme === 'light'
 
@@ -178,6 +179,14 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     let t = 0
     let lastAutoSonar = 0
     const reduce = motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const particles = Array.from({ length: 24 }, (_, idx) => ({
+      x: (idx / 24) * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 1.2 + (idx % 3) * 0.9,
+      vy: 0.25 + (idx % 4) * 0.14,
+      vx: ((idx % 2 === 0 ? 1 : -1) * 0.18),
+      color: idx % 2 === 0 ? 'amber' : 'cyan',
+    }))
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -250,6 +259,21 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         ctx.stroke()
       }
 
+      // Floating Luminous Acoustic Particles
+      for (const p of particles) {
+        if (!reduce) {
+          p.y -= p.vy * (1 + pulseRef.current * 0.5)
+          p.x += p.vx
+          if (p.y < -12) p.y = h + 12
+          if (p.x < -12) p.x = w + 12
+          if (p.x > w + 12) p.x = -12
+        }
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r * (1 + pulseRef.current * 0.25), 0, Math.PI * 2)
+        ctx.fillStyle = p.color === 'amber' ? 'rgba(245, 158, 11, 0.34)' : 'rgba(20, 184, 166, 0.34)'
+        ctx.fill()
+      }
+
       if (!reduce) rafId = requestAnimationFrame(render)
     }
 
@@ -319,6 +343,12 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
           x: Math.min(82, Math.max(18, nx * 100)),
           y: Math.min(76, Math.max(20, ny * 100)),
         })
+        if (motion !== 'reduce') {
+          setTilt({
+            rx: (0.5 - ny) * 7,
+            ry: (nx - 0.5) * 9,
+          })
+        }
       }}
       onPointerDown={(e) => {
         spawnRipple(e.clientX, e.clientY, 'cyan')
@@ -427,8 +457,9 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         {/* Left / Start Column: Clean Typography & Primary Actions */}
         <div className="flex flex-col items-start text-start lg:col-span-7">
           <div
+            style={{ animationDelay: '40ms' }}
             className={cn(
-              'mb-4 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold backdrop-blur-md',
+              'intro-fade-up mb-4 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold backdrop-blur-md',
               isLight
                 ? 'border-amber-500/35 bg-amber-500/10 text-amber-800'
                 : 'border-amber-400/35 bg-amber-500/10 text-amber-300',
@@ -443,8 +474,9 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
           </div>
 
           <h1
+            style={{ animationDelay: '110ms' }}
             className={cn(
-              'text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl xl:text-[3.5rem]',
+              'intro-fade-up text-balance text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl xl:text-[3.5rem]',
               isLight ? 'text-slate-950' : 'text-white',
             )}
           >
@@ -463,8 +495,9 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
 
           <p
             id="intro-gate-desc"
+            style={{ animationDelay: '180ms' }}
             className={cn(
-              'mt-4 max-w-xl text-pretty text-sm leading-relaxed sm:text-base',
+              'intro-fade-up mt-4 max-w-xl text-pretty text-sm leading-relaxed sm:text-base',
               isLight ? 'text-slate-600' : 'text-slate-300',
             )}
           >
@@ -473,12 +506,16 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
               : 'An inclusive learning studio: navigate hands-free with Head Pointer & Blink, read calmly with Dyslexia focus tools and EchoCast, and turn any lesson or photo into interactive study.'}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div style={{ animationDelay: '250ms' }} className="intro-fade-up mt-6 flex flex-wrap items-center gap-3">
             <Btn
               variant="primary"
               onClick={handleEnter}
-              className="h-12 gap-2.5 rounded-2xl px-7 text-base font-bold shadow-xl shadow-amber-500/25 transition-transform hover:scale-[1.02]"
+              className="relative h-12 gap-2.5 overflow-hidden rounded-2xl px-7 text-base font-bold shadow-xl shadow-amber-500/25 transition-transform hover:scale-[1.03]"
             >
+              <span
+                aria-hidden="true"
+                className="intro-sheen pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent"
+              />
               <span>{lang === 'ar' ? 'ادخل إلى EchoLab' : 'Enter EchoLab'}</span>
               <ArrowRight className={cn('h-4 w-4', lang === 'ar' && 'rotate-180')} />
             </Btn>
@@ -516,10 +553,13 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
         </div>
 
         {/* Right / End Column: Crisp Live Interactive Student Showcase Card */}
-        <div className="lg:col-span-5">
+        <div style={{ animationDelay: '200ms' }} className="intro-fade-up lg:col-span-5">
           <div
+            style={{
+              transform: `perspective(1000px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
+            }}
             className={cn(
-              'group relative overflow-hidden rounded-3xl border shadow-2xl transition-all duration-500',
+              'intro-float group relative overflow-hidden rounded-3xl border shadow-2xl transition-transform duration-200 ease-out',
               isLight
                 ? 'border-slate-200/90 bg-white shadow-slate-900/10'
                 : 'border-white/15 bg-[#0b1224]/90 shadow-black/60',
@@ -533,7 +573,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                   src={activeStory.image}
                   alt={lang === 'ar' ? activeStory.arTitle : activeStory.enTitle}
                   decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  className="intro-ken-burns h-full w-full object-cover"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-slate-900 text-amber-400">
@@ -554,7 +594,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
               <div className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                 <span
                   className={cn(
-                    'h-2 w-2 rounded-full',
+                    'h-2 w-2 animate-pulse rounded-full',
                     activeStory.accent === 'amber' ? 'bg-amber-400 shadow-[0_0_8px_#f59e0b]' : 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]',
                   )}
                 />
@@ -564,22 +604,35 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
               {/* Interactive Live Head-Pointer Reticle preview on Story 01 */}
               {focus === 0 && (
                 <div
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-150"
+                  className="intro-reticle-orbit pointer-events-none absolute transition-all duration-200"
                   style={{ left: `${reticle.x}%`, top: `${reticle.y}%` }}
                   aria-hidden="true"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-amber-400 bg-amber-400/15 shadow-[0_0_18px_rgba(245,158,11,0.65)]">
-                    <div className="h-2 w-2 rounded-full bg-amber-300" />
+                  <div className="relative flex h-10 w-10 items-center justify-center rounded-full border-2 border-amber-400 bg-amber-400/15 shadow-[0_0_22px_rgba(245,158,11,0.75)]">
+                    <span className="absolute inset-0 animate-ping rounded-full border border-amber-300/60" />
+                    <div className="h-2.5 w-2.5 rounded-full bg-amber-300" />
                   </div>
                 </div>
               )}
 
-              {/* Subtle Reading Ruler band preview on Story 02 */}
+              {/* Animated Reading Ruler scanning band preview on Story 02 */}
               {focus === 1 && (
                 <div
-                  className="pointer-events-none absolute inset-x-4 top-1/2 h-8 -translate-y-1/2 rounded-lg border border-cyan-300/60 bg-cyan-400/15 backdrop-blur-[1px]"
+                  className="intro-ruler-scan pointer-events-none absolute inset-x-4 h-8 -translate-y-1/2 rounded-lg border border-cyan-300/70 bg-cyan-400/15 shadow-[0_0_20px_rgba(34,211,238,0.3)] backdrop-blur-[1px]"
                   aria-hidden="true"
                 />
+              )}
+
+              {/* Animated Stereo L <-> R Spatial Pan Sweep on Story 03 */}
+              {focus === 2 && (
+                <div
+                  className="pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                >
+                  <div className="relative h-1.5 rounded-full bg-white/20 backdrop-blur-sm">
+                    <div className="intro-pan-sweep absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.95)]" />
+                  </div>
+                </div>
               )}
 
               {/* Bottom caption inside the media frame */}
@@ -622,8 +675,9 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                 key={st.id}
                 type="button"
                 onClick={() => selectStory(st.id)}
+                style={{ animationDelay: `${300 + st.id * 60}ms` }}
                 className={cn(
-                  'group flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-start backdrop-blur-md transition-all',
+                  'intro-fade-up group relative flex items-center gap-2.5 overflow-hidden rounded-2xl border px-3 py-2.5 text-start backdrop-blur-md transition-all',
                   active
                     ? isLight
                       ? 'border-amber-500 bg-amber-50 text-slate-900 shadow-md shadow-amber-500/10'
@@ -633,6 +687,13 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                       : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:bg-white/[0.08] hover:text-white',
                 )}
               >
+                {active && !lockedFocus && motion !== 'reduce' && (
+                  <span
+                    key={`prog-${st.id}-${focus}`}
+                    aria-hidden="true"
+                    className="intro-progress absolute inset-x-0 bottom-0 h-0.5 origin-left bg-amber-400"
+                  />
+                )}
                 <span
                   className={cn(
                     'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors',
