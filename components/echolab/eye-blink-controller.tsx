@@ -340,6 +340,7 @@ export function EyeBlinkController() {
     let glanceDir: 0 | 1 | -1 = 0
     let glanceStart = 0
     let glanceLatched = false // Edge-triggered: 1 step per glance until eyes return to center!
+    let vertLatched = false
     let smoothGaze = 0
     let lastVideoTime = -1
     let lastUiUpdate = 0
@@ -501,14 +502,18 @@ export function EyeBlinkController() {
               }
 
               // Relative blink activation (0 = open eyes, 1 = fully closed)
+              // Note: looking down at the lower half of a laptop screen naturally raises rawBlink to ~0.45-0.55,
+              // so we only treat >= 0.72 as "eyes closed" and >= 0.60 as a deliberate blink!
               const blinkRise = Math.max(0, rawBlink - baseBlink)
-              const blinkHeadroom = Math.max(0.16, 0.9 - baseBlink)
+              const blinkHeadroom = Math.max(0.16, 0.92 - baseBlink)
               const relBlink = Math.min(1, blinkRise / blinkHeadroom)
-              const isClosedNow = relBlink >= 0.42
+              const isClosedNow = relBlink >= 0.72
 
               // Combine Iris landmark ratio + MediaPipe eyeLook blendshapes + smooth EMA filter
               const lookRightBlend = (scoreOf(cats, 'eyeLookInLeft') + scoreOf(cats, 'eyeLookOutRight')) / 2
               const lookLeftBlend = (scoreOf(cats, 'eyeLookOutLeft') + scoreOf(cats, 'eyeLookInRight')) / 2
+              const lookUpBlend = (scoreOf(cats, 'eyeLookUpLeft') + scoreOf(cats, 'eyeLookUpRight')) / 2
+              const lookDownBlend = (scoreOf(cats, 'eyeLookDownLeft') + scoreOf(cats, 'eyeLookDownRight')) / 2
               const blendGaze = (lookRightBlend - lookLeftBlend) * 1.25
               const gazeDelta = rawGaze - baseGaze
               const irisNorm = Math.max(-1, Math.min(1, gazeDelta / 0.06))
@@ -524,27 +529,48 @@ export function EyeBlinkController() {
               }
 
               // 1. Effortless Blink detection:
-              //    - Short deliberate blink (180ms..920ms) -> Click / Select
+              //    - Short deliberate blink (170ms..920ms) -> Click / Select
               //    - Long blink (950ms..2200ms) -> Close Blink Keyboard / Back
-              if (!blinkClosed && relBlink >= 0.42) {
+              if (!blinkClosed && relBlink >= 0.6) {
                 blinkClosed = true
                 blinkStart = now
-              } else if (blinkClosed && relBlink <= 0.24) {
+              } else if (blinkClosed && relBlink <= 0.34) {
                 blinkClosed = false
                 const dur = now - blinkStart
                 if (dur >= 950 && dur <= 2200 && kbOpenRef.current) {
                   lastBlinkTrigger = now
                   window.dispatchEvent(new CustomEvent('echolab:eye-back'))
                   flashBadge(langRef.current === 'ar' ? '👁️ رمشة طويلة ← إغلاق' : '👁️ Long Blink → Close')
-                } else if (dur >= 180 && dur < 950 && now - lastBlinkTrigger > 650) {
+                } else if (dur >= 170 && dur < 950 && now - lastBlinkTrigger > 620) {
                   lastBlinkTrigger = now
                   triggerBlinkRef.current()
                 }
               }
 
-              // 2. Edge-Triggered Eye-Glance Stepping (1 step per glance, NEVER runs away!)
-              //    Look right/left -> moves 1 button -> waits until eyes return near center before next step!
+              // 2. Edge-Triggered Eye-Glance Stepping (Left/Right = 1 step, Up = jump to TopBar, Down = jump to Bottom Dock!)
               if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
+                if (lookUpBlend < 0.24 && lookDownBlend < 0.28) {
+                  vertLatched = false
+                } else if (!vertLatched && !kbOpenRef.current) {
+                  if (lookUpBlend >= 0.42) {
+                    vertLatched = true
+                    const list = getEyeScannableElements()
+                    const headerIdx = list.findIndex((el) => !!el.closest('header'))
+                    if (headerIdx >= 0) {
+                      updateScanHighlight(headerIdx)
+                      flashBadge(langRef.current === 'ar' ? '👀 نظرة للأعلى ↑ الشريط العلوي' : '👀 Look Up ↑ Top Bar')
+                    }
+                  } else if (lookDownBlend >= 0.5) {
+                    vertLatched = true
+                    const list = getEyeScannableElements()
+                    const dockIdx = list.findIndex((el) => !!el.closest('[role="toolbar"]'))
+                    if (dockIdx >= 0) {
+                      updateScanHighlight(dockIdx)
+                      flashBadge(langRef.current === 'ar' ? '👀 نظرة للأسفل ↓ شريط التنقّل' : '👀 Look Down ↓ Nav Dock')
+                    }
+                  }
+                }
+
                 const enterThresh = eyeSpeedRef.current === 'calm' ? 0.56 : 0.44
                 const holdMs = eyeSpeedRef.current === 'calm' ? 240 : 150
                 const releaseThresh = 0.26
