@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Eye, KeyRound, RotateCcw, SlidersHorizontal, Volume2, Wind, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Eye, KeyRound, RotateCcw, SlidersHorizontal, Volume2, Wind, X } from 'lucide-react'
 import type { Timbre } from '@/lib/echolab/audio-engine'
 import { Btn, Field, inputClass, Segmented } from './ui'
 import { useStore, type MotionPref, type TextScale, type Theme, type Verbosity } from './store'
@@ -68,15 +68,33 @@ export function AccessibilityModal() {
       aria-labelledby="a11y-modal-title"
       className="m-auto max-h-[90dvh] w-[min(94vw,40rem)] overflow-y-auto rounded-xl border border-border bg-card p-0 text-foreground backdrop:bg-curtain/75"
     >
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+      <div className="flex flex-col gap-4 p-5 pt-0">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-card/95 py-3.5 backdrop-blur">
           <h2 id="a11y-modal-title" className="flex items-center gap-2 text-lg font-semibold">
             <SlidersHorizontal className="size-5 text-primary" aria-hidden="true" />
             {t.a11yTitle}
           </h2>
-          <Btn size="sm" variant="ghost" aria-label={t.close} onClick={closeAndSave}>
-            <X aria-hidden="true" />
-          </Btn>
+          <div className="flex items-center gap-1.5">
+            <Btn
+              size="sm"
+              variant="outline"
+              aria-label={lang === 'ar' ? 'اصعد للأعلى' : 'Scroll up'}
+              onClick={() => ref.current?.scrollBy({ top: -220, behavior: 'smooth' })}
+            >
+              <ArrowUp className="size-4" aria-hidden="true" />
+            </Btn>
+            <Btn
+              size="sm"
+              variant="outline"
+              aria-label={lang === 'ar' ? 'انزل للأسفل' : 'Scroll down'}
+              onClick={() => ref.current?.scrollBy({ top: 220, behavior: 'smooth' })}
+            >
+              <ArrowDown className="size-4" aria-hidden="true" />
+            </Btn>
+            <Btn size="sm" variant="ghost" aria-label={t.close} onClick={closeAndSave}>
+              <X aria-hidden="true" />
+            </Btn>
+          </div>
         </div>
 
         {/* Visual & Reading */}

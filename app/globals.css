@@ -173,3 +173,10 @@ html[data-text-scale='115'] {
 html[data-text-scale='130'] {
   font-size: 130%;
 }
+
+/* Eye-Control active ring (works even inside <dialog> Top Layer!) */
+[data-eye-active='true'] {
+  outline: 3px solid #f59e0b !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.75) !important;
+}

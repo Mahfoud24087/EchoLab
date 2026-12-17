@@ -32,9 +32,11 @@ interface FaceLandmarkerLike {
 }
 
 function getEyeScannableElements(): HTMLElement[] {
+  const openDialog = document.querySelector<HTMLElement>('dialog[open]')
+  const root: ParentNode = openDialog ?? document
   const nodes = Array.from(
-    document.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), [role="tab"]:not([aria-disabled="true"]), a[href]',
+    root.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), [role="tab"]:not([aria-disabled="true"]), a[href], input[type="checkbox"]:not(:disabled)',
     ),
   )
   return nodes.filter((el) => {
@@ -44,7 +46,10 @@ function getEyeScannableElements(): HTMLElement[] {
     const style = window.getComputedStyle(el)
     if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false
     const rect = el.getBoundingClientRect()
-    return rect.width >= 16 && rect.height >= 16 && rect.bottom > 4 && rect.top < window.innerHeight - 4
+    if (rect.width < 12 || rect.height < 12) return false
+    // Inside an open modal dialog, keep ALL controls scannable so auto-scroll reaches items below the fold!
+    if (openDialog) return true
+    return rect.bottom > 4 && rect.top < window.innerHeight - 4
   })
 }
 
@@ -158,9 +163,11 @@ export function EyeBlinkController() {
       }
       const safeIdx = ((targetIdx % list.length) + list.length) % list.length
       scanIdxRef.current = safeIdx
+      if (activeElRef.current) activeElRef.current.removeAttribute('data-eye-active')
       const el = list[safeIdx]
       activeElRef.current = el
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      el.setAttribute('data-eye-active', 'true')
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
       const r = el.getBoundingClientRect()
       setScanBox({ top: r.top - 4, left: r.left - 4, width: r.width + 8, height: r.height + 8 })
     },
@@ -255,6 +262,7 @@ export function EyeBlinkController() {
     return () => {
       window.removeEventListener('scroll', onMove, true)
       window.removeEventListener('resize', onMove)
+      if (activeElRef.current) activeElRef.current.removeAttribute('data-eye-active')
     }
   }, [eyeControl, eyeMode, blinkKeyboardOpen, updateScanHighlight, syncActiveRect])
 
