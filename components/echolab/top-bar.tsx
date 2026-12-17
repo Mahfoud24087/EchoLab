@@ -90,10 +90,10 @@ export function TopBar({ onShowIntro }: { onShowIntro?: () => void }) {
           variant={eyeControl ? 'primary' : 'outline'}
           aria-pressed={eyeControl}
           onClick={() => setEyeControl(!eyeControl)}
-          aria-label={lang === 'ar' ? 'التحكم بالعينين والرمش عبر الكاميرا' : 'Eyes-Only & Blink Camera Control'}
+          aria-label={lang === 'ar' ? 'مؤشر الرأس والرمش بالكاميرا' : 'Head Pointer & Blink Camera Control'}
         >
           <Eye className="size-4" aria-hidden="true" />
-          <span className="hidden md:inline">{lang === 'ar' ? 'تحكم بالعين' : 'Eye Nav'}</span>
+          <span className="hidden md:inline">{lang === 'ar' ? 'مؤشر الرأس' : 'Head Nav'}</span>
         </Btn>
         <VoiceCommander />
         <Btn

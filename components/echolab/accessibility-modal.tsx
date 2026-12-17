@@ -156,12 +156,12 @@ export function AccessibilityModal() {
           <label className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-primary/45 bg-primary/5 p-3">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-semibold text-foreground">
-                {lang === 'ar' ? 'التحكم بالعينين والرمش بالكاميرا (بلا حركة وبلا كلام)' : 'Eyes-Only & Head-Blink Camera Control (No Hands / No Speech)'}
+                {lang === 'ar' ? 'مؤشر الرأس والرمش بالكاميرا (بلا يدين)' : 'Head Pointer & Blink Camera Control (Hands-Free)'}
               </span>
               <span className="text-xs text-muted-foreground">
                 {lang === 'ar'
-                  ? 'يعمل 100% محلياً على جهازك بـ MediaPipe: مسح تلقائي + نظرة يمين/يسار + رمش للنقر + كيبورد الرمش + التقاط صفحات الدرس.'
-                  : 'Runs 100% on-device via MediaPipe: Auto-Scan + Eye Glance + Blink-to-Click + Row-Column Blink Keyboard + 1-Blink Page Capture.'}
+                  ? 'يعمل 100% محلياً على جهازك بـ MediaPipe: تحريك المؤشر بالرأس + النقر بالرمش أو التثبيت (1.2ث) + كيبورد الرمش.'
+                  : 'Runs 100% on-device via MediaPipe: smooth Head Pointer + Blink or 1.2s Dwell-to-Click + Row-Column Blink Keyboard.'}
               </span>
             </div>
             <input
