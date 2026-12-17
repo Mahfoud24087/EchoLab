@@ -505,7 +505,9 @@ export function EyeBlinkController() {
               const irisNormY = Math.max(-1, Math.min(1, (rawGazeY - baseGazeY) / 0.09))
               const rawCombinedX = Math.max(-1, Math.min(1, irisNormX * 0.6 + blendGazeX * 0.6))
               const rawCombinedY = Math.max(-1, Math.min(1, irisNormY * 0.55 + blendGazeY * 0.65))
-              smoothGaze = smoothGaze * 0.72 + rawCombinedX * 0.28
+              // Heavy low-pass filter kills webcam pixel noise so the circle NEVER jumps randomly
+              smoothGaze = smoothGaze * 0.86 + rawCombinedX * 0.14
+              smoothGazeY = smoothGazeY * 0.86 + rawCombinedY * 0.14
 
               if (now - lastUiUpdate > 60) {
                 lastUiUpdate = now
@@ -557,16 +559,28 @@ export function EyeBlinkController() {
                   }
                 }
               } else {
-                let targetX: number | null = null
-                let targetY: number | null = null
+                let moved = false
+                const sm = smoothRef.current
 
                 if (eyeModeRef.current === 'eyes-only' && !blinkClosed && !isClosedNow) {
-                  const dead = 0.08
-                  const gx = Math.abs(rawCombinedX) < dead ? 0 : (rawCombinedX - Math.sign(rawCombinedX) * dead) / (1 - dead)
-                  const gy = Math.abs(rawCombinedY) < dead ? 0 : (rawCombinedY - Math.sign(rawCombinedY) * dead) / (1 - dead)
-                  const gain = eyeSpeedRef.current === 'calm' ? 0.55 : 0.72
-                  targetX = Math.max(12, Math.min(window.innerWidth - 12, (0.5 + gx * gain) * window.innerWidth))
-                  targetY = Math.max(12, Math.min(window.innerHeight - 12, (0.5 + gy * gain) * window.innerHeight))
+                  // Smooth Joystick Velocity with generous center deadzone:
+                  // Looking straight keeps the circle 100% STILL so Dwell 1.2s never slips off a button!
+                  const deadX = 0.32
+                  const deadY = 0.34
+                  const maxSpeed = eyeSpeedRef.current === 'calm' ? 5.5 : 10.5
+                  const vx =
+                    Math.abs(smoothGaze) <= deadX
+                      ? 0
+                      : Math.sign(smoothGaze) * ((Math.abs(smoothGaze) - deadX) / (1 - deadX)) * maxSpeed
+                  const vy =
+                    Math.abs(smoothGazeY) <= deadY
+                      ? 0
+                      : Math.sign(smoothGazeY) * ((Math.abs(smoothGazeY) - deadY) / (1 - deadY)) * maxSpeed
+                  if (vx !== 0 || vy !== 0) {
+                    sm.x = Math.max(16, Math.min(window.innerWidth - 16, sm.x + vx))
+                    sm.y = Math.max(16, Math.min(window.innerHeight - 16, sm.y + vy))
+                  }
+                  moved = true
                 } else if (eyeModeRef.current === 'head-pointer' && face) {
                   const anchor = face[168] ?? face[1]
                   if (anchor) {
@@ -578,16 +592,15 @@ export function EyeBlinkController() {
                     const dead = 0.008
                     const adjDx = Math.abs(rawDx) < dead ? 0 : rawDx - Math.sign(rawDx) * dead
                     const adjDy = Math.abs(rawDy) < dead ? 0 : rawDy - Math.sign(rawDy) * dead
-                    targetX = Math.max(10, Math.min(window.innerWidth - 10, (0.5 + adjDx * 2.8) * window.innerWidth))
-                    targetY = Math.max(10, Math.min(window.innerHeight - 10, (0.5 + adjDy * 3.2) * window.innerHeight))
+                    const targetX = Math.max(10, Math.min(window.innerWidth - 10, (0.5 + adjDx * 2.8) * window.innerWidth))
+                    const targetY = Math.max(10, Math.min(window.innerHeight - 10, (0.5 + adjDy * 3.2) * window.innerHeight))
+                    sm.x += (targetX - sm.x) * 0.16
+                    sm.y += (targetY - sm.y) * 0.16
+                    moved = true
                   }
                 }
 
-                if (targetX !== null && targetY !== null) {
-                  const sm = smoothRef.current
-                  const alpha = eyeModeRef.current === 'eyes-only' ? (eyeSpeedRef.current === 'calm' ? 0.14 : 0.22) : 0.16
-                  sm.x += (targetX - sm.x) * alpha
-                  sm.y += (targetY - sm.y) * alpha
+                if (moved) {
                   setCursor({ x: Math.round(sm.x), y: Math.round(sm.y) })
 
                   // Edge auto-scroll (or active modal scroll)
