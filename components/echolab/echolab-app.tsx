@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { BarChart3, CheckCircle2, Download, Eye, EyeOff, FunctionSquare, Headphones, Pencil, Table2 } from 'lucide-react'
 import { AccessibilityModal } from './accessibility-modal'
+import { cn } from '@/lib/utils'
 import { BlindfoldCurtain } from './blindfold-curtain'
 import { BlinkKeyboardOverlay } from './blink-keyboard'
 import { ChartControls } from './chart-controls'
@@ -39,6 +40,7 @@ function Workspace() {
     announce,
     t,
     liveMessage,
+    eyeControl,
   } = useStore()
   const [entered, setEntered] = useState(false)
   const [rawOpen, setRawOpen] = useState(false)
@@ -78,7 +80,7 @@ function Workspace() {
       <PwaRegister />
       {!entered && <IntroGate onEnter={handleEnter} />}
       <TopBar onShowIntro={handleShowIntro} />
-      <main id="workspace" role="tabpanel" aria-labelledby={`tab-${mode}`} className="flex-1 p-3 md:p-6">
+      <main id="workspace" role="tabpanel" aria-labelledby={`tab-${mode}`} className={cn('flex-1 p-3 md:p-6', eyeControl && 'pb-24')}>
         {showSingleColumnLauncher ? (
           <StudyStudio />
         ) : (

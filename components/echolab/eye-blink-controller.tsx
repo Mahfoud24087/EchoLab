@@ -318,10 +318,9 @@ export function EyeBlinkController() {
           throw new Error('NO_CAMERA_API')
         }
 
-        // First acquire permission, then enumerate real cameras (skipping virtual phone-link cameras if real webcam exists)
-        let selectedDeviceId: string | undefined
         const initialDevices = await navigator.mediaDevices.enumerateDevices().catch(() => [])
-        const cams = initialDevices.filter((d) => d.kind === 'videoinput')
+        const cams = initialDevices.filter((d) => d.kind === 'videoinput' && d.deviceId)
+        let selectedDeviceId: string | undefined
         if (cams.length > 0) {
           const ordered = [...cams].sort((a, b) => {
             const av = VIRTUAL_CAM_RE.test(a.label) ? 1 : 0
@@ -333,12 +332,17 @@ export function EyeBlinkController() {
           if (chosen?.deviceId) selectedDeviceId = chosen.deviceId
         }
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: selectedDeviceId
-            ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
-            : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false,
-        })
+        let stream: MediaStream
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: selectedDeviceId
+              ? { deviceId: { ideal: selectedDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+              : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false,
+          })
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+        }
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop())
           return
@@ -554,13 +558,25 @@ export function EyeBlinkController() {
         }
 
         rafRef.current = requestAnimationFrame(loop)
-      } catch {
+      } catch (err) {
         if (cancelled) return
+        const code = err instanceof Error ? `${err.name}: ${err.message}` : 'UNKNOWN'
+        console.warn('[echolab] EyeControl init failed:', code)
         setCamStatus('fallback')
+        const isBusy = /NotReadableError|TrackStartError|AbortError/i.test(code)
+        const isDenied = /NotAllowedError|PermissionDeniedError/i.test(code)
         setCamHint(
           lang === 'ar'
-            ? 'تعذّر فتح الكاميرا — يمكنك استخدام الأسهم ← → وSpace للمحاكاة.'
-            : 'Camera unavailable — Use ← → arrows & Space to test navigation.',
+            ? isBusy
+              ? 'الكاميرا مستخدمة في نافذة/تطبيق آخر — أغلقها أو بدّل الكاميرا (↻).'
+              : isDenied
+                ? 'تم رفض إذن الكاميرا — اسمح بالكاميرا من شريط العنوان.'
+                : `تعذّر تشغيل التتبّع (${code.slice(0, 48)}) — استخدم ← → وSpace.`
+            : isBusy
+              ? 'Camera is in use by another tab/app — close it or click ↻.'
+              : isDenied
+                ? 'Camera permission denied — allow camera in address bar.'
+                : `Tracker fallback (${code.slice(0, 48)}) — use ← → & Space.`,
         )
       }
     }
