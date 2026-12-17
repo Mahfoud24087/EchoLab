@@ -209,7 +209,7 @@ export function EchoLabProvider({ children }: { children: ReactNode }) {
   const [readingRuler, setReadingRuler] = useState(false)
   const [switchScan, setSwitchScan] = useState(false)
   const [eyeControl, setEyeControlState] = useState(false)
-  const [eyeMode, setEyeMode] = useState<EyeControlMode>('eyes-only')
+  const [eyeMode, setEyeMode] = useState<EyeControlMode>('head-pointer')
   const [blinkKeyboardOpen, setBlinkKeyboardOpen] = useState(false)
   const setEyeControl = useCallback((v: boolean) => {
     setEyeControlState(v)
