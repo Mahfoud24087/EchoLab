@@ -119,6 +119,11 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
     const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') {
       setLowBandwidth(true)
+    } else {
+      STORIES.forEach((st) => {
+        const img = new window.Image()
+        img.src = st.image
+      })
     }
   }, [])
 
@@ -314,6 +319,25 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
           else ctx.lineTo(x, y)
         }
         ctx.stroke()
+      }
+
+      // 4. Live 28-Bar Glowing Audio Spectrum along the bottom edge
+      const barCount = 28
+      const barSpacing = w / barCount
+      for (let b = 0; b < barCount; b++) {
+        const wave =
+          Math.abs(Math.sin(t * 2.1 + b * 0.42 + focusRef.current * 0.7)) * 0.65 +
+          Math.abs(Math.cos(t * 1.4 - b * 0.25)) * 0.35
+        const barH = (14 + wave * 36) * (1 + pulseRef.current * 0.65)
+        const bx = b * barSpacing + barSpacing * 0.35
+        const bw = Math.max(3, Math.min(8, barSpacing * 0.3))
+        ctx.fillStyle =
+          b % 2 === 0
+            ? `rgba(${amberRgb}, ${light ? 0.24 : 0.22})`
+            : `rgba(${cyanRgb}, ${light ? 0.24 : 0.22})`
+        ctx.beginPath()
+        ctx.roundRect(bx, h - barH - 8, bw, barH, 3)
+        ctx.fill()
       }
 
       if (!reduce) rafId = requestAnimationFrame(render)
@@ -605,13 +629,31 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
             style={{
               transform: `perspective(1000px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
             }}
-            className={cn(
-              'intro-float group relative overflow-hidden rounded-3xl border shadow-2xl transition-transform duration-200 ease-out',
-              isLight
-                ? 'border-slate-200/90 bg-white shadow-slate-900/10'
-                : 'border-white/15 bg-[#0b1224]/90 shadow-black/60',
-            )}
+            className="intro-float group relative rounded-3xl p-[2px] shadow-2xl transition-transform duration-200 ease-out"
           >
+            {/* Rotating Glowing Conic Light Beam Border */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+            >
+              <div
+                className="intro-spin-border absolute -inset-[60%] opacity-85"
+                style={{
+                  background: isLight
+                    ? 'conic-gradient(from 0deg, transparent 0deg, #f59e0b 60deg, #0d9488 140deg, transparent 220deg, #f59e0b 300deg, transparent 360deg)'
+                    : 'conic-gradient(from 0deg, transparent 0deg, #fbbf24 60deg, #22d3ee 140deg, transparent 220deg, #fbbf24 300deg, transparent 360deg)',
+                }}
+              />
+            </div>
+
+            <div
+              className={cn(
+                'relative overflow-hidden rounded-[22px] border',
+                isLight
+                  ? 'border-slate-200/90 bg-white shadow-slate-900/10'
+                  : 'border-white/10 bg-[#0b1224]/95 shadow-black/60',
+              )}
+            >
             {/* Un-obscured Real Student Photography Window */}
             <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/11]">
               {!lowBandwidth ? (
@@ -729,6 +771,7 @@ export function IntroGate({ onEnter }: { onEnter: () => void }) {
                 <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                 <span>{lang === 'ar' ? activeStory.arCaption : activeStory.enCaption}</span>
               </div>
+            </div>
             </div>
           </div>
         </div>

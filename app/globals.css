@@ -383,3 +383,16 @@ html[data-text-scale='130'] {
 .intro-arrow-nudge {
   animation: introArrowNudge 1.4s ease-in-out infinite;
 }
+
+@keyframes introSpinBorder {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.intro-spin-border {
+  animation: introSpinBorder 6s linear infinite;
+}
